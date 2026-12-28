@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Standardized bilingual agent instructions (`AGENTS.md`, `tr/AGENTS.tr.md`) and `CLAUDE.md` pointer via `agents-md` skill.
 - Bilingual feature plan (`future.md`, `tr/future.tr.md`) and planning-only guard in `AGENTS.md`.
 - Initial Swift 6 macOS Swift Package scaffold (`DevDockCore`, `DevDock`, `DevDockCoreTests`).
 - Core models (`ProjectDefinition`, `ServiceRule`, `ServiceRuntimeState`) with default/override port resolution and safe JSON decoding.
