@@ -18,5 +18,6 @@ swift run DevDock
 
 ## Belgeler
 
+- [Özellik Planı (`future.tr.md`)](tr/future.tr.md) ([English](future.md))
 - [Mimari](docs/ARCHITECTURE.tr.md) ([English](docs/ARCHITECTURE.md))
 - [Değişiklik Günlüğü](CHANGELOG.md)

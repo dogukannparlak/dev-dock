@@ -18,5 +18,6 @@ swift run DevDock
 
 ## Documentation
 
+- [Feature Plan (`future.md`)](future.md) ([Türkçe](tr/future.tr.md))
 - [Architecture](docs/ARCHITECTURE.md) ([Türkçe](docs/ARCHITECTURE.tr.md))
 - [Changelog](CHANGELOG.md)

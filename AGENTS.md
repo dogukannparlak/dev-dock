@@ -7,6 +7,7 @@ DevDock, yerel geliştirme projelerinin başlatma kurallarını, portlarını, s
 - Çalıştırma: `swift run DevDock`
 
 ## Değişmez Kurallar
+- **Planlama aşaması:** Doğukan açıkça "uygulayalım" demedikçe yeni uygulama kodu yazılmaz; yalnız planlama ve dokümantasyon (`future.md`, `tr/future.tr.md`, `docs/`, `README*`, `CHANGELOG.md`) güncellenir.
 - `git push`, `git merge` ve `gh pr merge` yapılmaz; yayın Doğukan'dadır.
 - Kritik/geri dönüşü zor silme ve üzerine yazma işlemlerinde Doğukan'a sorulur.
 - Kişisel veri, gizli anahtar ve `.env` içeriği repoya girmez.
