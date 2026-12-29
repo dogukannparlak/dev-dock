@@ -39,35 +39,35 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 
 ### Çoklu servis kuralı
 
-- Bir proje sıralı servisler içerir. Her servisin görünen adı, komutu ve çalışma dizini vardır. Varsayılan çalışma dizini proje köküdür. Servis, uzun süre çalışan **sunucu veya worker** ya da migration gibi **tek seferlik bir iş** olabilir.
-- Uzun süre çalışan servise bir TCP portu ve isteğe bağlı tarayıcı adresi şablonu tanımlanabilir. Worker portsuz çalışabilir. Tek seferlik iş için port gerekmez. Port tanımı yoksa bu durum gösterilir. Tarayıcı işlemleri geçerli adres gerektirir.
-- Servis başına bir etkin çalıştırmaya izin verilir. Tekrarlanan Başlat istekleri mevcut durumu döndürür. Yeniden Başlat önce mevcut çalıştırmanın durmasını bekler ve yeni değer seçilmedikçe o çalıştırmanın seçili portunu kullanır.
+- [x] Bir proje sıralı servisler içerir. Her servisin görünen adı, komutu ve çalışma dizini vardır. Varsayılan çalışma dizini proje köküdür. Servis, uzun süre çalışan **sunucu veya worker** ya da migration gibi **tek seferlik bir iş** olabilir.
+- [ ] Uzun süre çalışan servise bir TCP portu ve isteğe bağlı tarayıcı adresi şablonu tanımlanabilir. Worker portsuz çalışabilir. Tek seferlik iş için port gerekmez. Port tanımı yoksa bu durum gösterilir. Tarayıcı işlemleri geçerli adres gerektirir.
+- [x] Servis başına bir etkin çalıştırmaya izin verilir. Tekrarlanan Başlat istekleri mevcut durumu döndürür. Yeniden Başlat önce mevcut çalıştırmanın durmasını bekler ve yeni değer seçilmedikçe o çalıştırmanın seçili portunu kullanır.
 
 ### Varsayılan veya özel port
 
-- `1`–`65535` aralığında tam sayı port kabul edilir. O çalıştırma için istenen port önce geçici seçimden, o yoksa servis varsayılanından alınır. Geçici portu yeni varsayılan yapmak açık bir kaydetme işlemi gerektirir.
-- Servis etkin portu `PORT` veya seçilen ortam anahtarıyla, komuttaki sayısal `{PORT}` yer tutucusuyla ya da iki yöntemle birden aktarabilir. Sabit komutlu servis tanımlı portunu izleyebilir. Port değiştirme ve sonraki boş port işlemleri en az bir aktarım yöntemi gerektirir.
-- Port tanımı olmadığında ortam değişkenlerinin devralınma kuralları uygulanır ve DevDock port değişkeni eklemez. Çözümlenemeyen `{PORT}` veya geçersiz port başlatma öncesinde doğrulama hatası verir.
-- Tarayıcı adresindeki `{PORT}`, o çalıştırmada doğrulanan dinleyiciye göre çözümlenir. İstenen ve gözlenen port ayrışırsa ikisi ayrı gösterilir. Beklenmeyen dinleyici tanılama için görünür ve tanımlı TCP hazırlık koşulunu karşılamaz.
+- [x] `1`–`65535` aralığında tam sayı port kabul edilir. O çalıştırma için istenen port önce geçici seçimden, o yoksa servis varsayılanından alınır. Geçici portu yeni varsayılan yapmak açık bir kaydetme işlemi gerektirir.
+- [x] Servis etkin portu `PORT` veya seçilen ortam anahtarıyla, komuttaki sayısal `{PORT}` yer tutucusuyla ya da iki yöntemle birden aktarabilir. Sabit komutlu servis tanımlı portunu izleyebilir. Port değiştirme ve sonraki boş port işlemleri en az bir aktarım yöntemi gerektirir.
+- [x] Port tanımı olmadığında ortam değişkenlerinin devralınma kuralları uygulanır ve DevDock port değişkeni eklemez. Çözümlenemeyen `{PORT}` veya geçersiz port başlatma öncesinde doğrulama hatası verir.
+- [ ] Tarayıcı adresindeki `{PORT}`, o çalıştırmada doğrulanan dinleyiciye göre çözümlenir. İstenen ve gözlenen port ayrışırsa ikisi ayrı gösterilir. Beklenmeyen dinleyici tanılama için görünür ve tanımlı TCP hazırlık koşulunu karşılamaz.
 
 ### Otomatik kural algılama
 - **Karşılaştırma:** ✓ `localhost` ve `Portlivo`, klasörden komut önerir. `PortGuard` tanımlı portları ve çakışmaları tarar. Çalışan sürecin framework’ünü tanıma ayrı bir özelliktir.
 - **Çözdüğü sorun:** Onlarca yerel proje için başlatma komutlarını tek tek elle yazma yükünü azaltır.
 - **Nasıl çalışır:**
-  - Klasör eklendiğinde bilinen yapılandırma dosyaları taranıp düzenlenebilir öneriler üretilir:
-    - `package.json` — `scripts` (`dev`, `start`, `preview`, `serve`) komutlarını okur ve lock dosyalarından paket yöneticisini (`pnpm`, `bun`, `yarn`, `npm`) seçer.
-    - `pyproject.toml` / `requirements.txt` — `uvicorn`, `fastapi`, `flask`, `django` (`manage.py`), `streamlit` veya yerel `.venv` giriş noktalarını bulur.
-    - `Package.swift` — Çalıştırılabilir hedefleri bulup `swift run <Target>` önerir.
-    - `docker-compose.yml` / `compose.yaml` — `docker compose up` önerir ve dışa açılan portları okur.
-  - **Güvenlik kuralı:** Öneriler kaydetmeden önce her zaman düzenlenebilir olarak gösterilir; içe aktarma sırasında hiçbir komut kendiliğinden çalışmaz.
+  - [ ] Klasör eklendiğinde bilinen yapılandırma dosyaları taranıp düzenlenebilir öneriler üretilir:
+    - [ ] `package.json` — `scripts` (`dev`, `start`, `preview`, `serve`) komutlarını okur ve lock dosyalarından paket yöneticisini (`pnpm`, `bun`, `yarn`, `npm`) seçer.
+    - [ ] `pyproject.toml` / `requirements.txt` — `uvicorn`, `fastapi`, `flask`, `django` (`manage.py`), `streamlit` veya yerel `.venv` giriş noktalarını bulur.
+    - [ ] `Package.swift` — Çalıştırılabilir hedefleri bulup `swift run <Target>` önerir.
+    - [ ] `docker-compose.yml` / `compose.yaml` — `docker compose up` önerir ve dışa açılan portları okur.
+  - [ ] **Güvenlik kuralı:** Öneriler kaydetmeden önce her zaman düzenlenebilir olarak gösterilir; içe aktarma sırasında hiçbir komut kendiliğinden çalışmaz.
 
 ### Ortam değişkeni ve `.env` desteği
 
-- Dosyaların DevDock tarafından yüklenmesi servis başına açılır. Etkinse her başlatmada proje kökü ve servis çalışma dizinindeki `.env` ile `.env.local` okunur. Her farklı dosya bir kez okunur. Bulunmayan dosya atlanır. Okunamayan veya geçersiz dosya başlatmayı durdurur ve mümkünse dosya ile satır bildirilir.
-- Öncelik düşükten yükseğe şu sıradadır. Devralınan başlatma ortamı → proje `.env` → proje `.env.local` → servis `.env` → servis `.env.local` → açıkça tanımlanan servis değişkenleri → etkinse seçili ortam anahtarına aktarılan port. Son ortam servis komutuna uygulanır. Framework, alt süreç içinde kendi değerlerini yükleyebilir veya üzerine yazabilir.
-- Boş satırlar, yorumlar ve isteğe bağlı eşleşen tırnaklarla tek satırlık `NAME=value` atamaları desteklenir. Değerler veri olarak okunur. Kabuk komutları, değişken genişletme ve çok satırlı değerler yükleyicinin kapsamı dışındadır. Aynı dosyada son atama kazanır. Açıkça boş bırakılan değer de geçerlidir.
-- Salt okunur önizlemede kazanan kaynak gösterilir ve değerler varsayılan olarak maskelenir. Satır bazında gösterme geçicidir. Yüklenen değerler bellekte tutulur, kaynak dosyalar korunur ve değerler proje kaydına ya da tanılama bilgisine eklenmez. Proje ayarına kaydedilen açık servis değişkenleri gizli olmayan yapılandırma içindir. Sırlar yerel env dosyasında tutulur.
-- DevDock, env dosyalarından yüklenen boş olmayan değerlerin birebir eşleşmelerini görüntülenen ve kopyalanan loglarda maskeler. Çıktı parçalarına bölünen eşleşmeler de buna dahildir. Alt süreç yazdırmadan önce değeri dönüştürebildiği için canlı log tamponu bellekte tutulur ve MVP’de otomatik log dışa aktarımı yoktur. Hatalar değer metnini göstermeden anahtar, dosya yolu ve satır bilgisi verir.
+- [x] Dosyaların DevDock tarafından yüklenmesi servis başına açılır. Etkinse her başlatmada proje kökü ve servis çalışma dizinindeki `.env` ile `.env.local` okunur. Her farklı dosya bir kez okunur. Bulunmayan dosya atlanır. Okunamayan veya geçersiz dosya başlatmayı durdurur ve mümkünse dosya ile satır bildirilir.
+- [x] Öncelik düşükten yükseğe şu sıradadır. Devralınan başlatma ortamı → proje `.env` → proje `.env.local` → servis `.env` → servis `.env.local` → açıkça tanımlanan servis değişkenleri → etkinse seçili ortam anahtarına aktarılan port. Son ortam servis komutuna uygulanır. Framework, alt süreç içinde kendi değerlerini yükleyebilir veya üzerine yazabilir.
+- [x] Boş satırlar, yorumlar ve isteğe bağlı eşleşen tırnaklarla tek satırlık `NAME=value` atamaları desteklenir. Değerler veri olarak okunur. Kabuk komutları, değişken genişletme ve çok satırlı değerler yükleyicinin kapsamı dışındadır. Aynı dosyada son atama kazanır. Açıkça boş bırakılan değer de geçerlidir.
+- [x] Salt okunur önizlemede kazanan kaynak gösterilir ve değerler varsayılan olarak maskelenir. Satır bazında gösterme geçicidir. Yüklenen değerler bellekte tutulur, kaynak dosyalar korunur ve değerler proje kaydına ya da tanılama bilgisine eklenmez. Proje ayarına kaydedilen açık servis değişkenleri gizli olmayan yapılandırma içindir. Sırlar yerel env dosyasında tutulur.
+- [x] DevDock, env dosyalarından yüklenen boş olmayan değerlerin birebir eşleşmelerini görüntülenen ve kopyalanan loglarda maskeler. Çıktı parçalarına bölünen eşleşmeler de buna dahildir. Alt süreç yazdırmadan önce değeri dönüştürebildiği için canlı log tamponu bellekte tutulur ve MVP’de otomatik log dışa aktarımı yoktur. Hatalar değer metnini göstermeden anahtar, dosya yolu ve satır bilgisi verir.
 
 ---
 
@@ -75,36 +75,36 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 
 ### Servis ve dinleyici durumu
 
-- Yönetilen servisler için `Durdu`, `Başlıyor`, `Çalışıyor`, `Durduruluyor`, `Tamamlandı`, `Hata` veya `Bekliyor` gösterilir. Dışarıdan açılan dinleyiciler ayrı bir `Harici` etiketi taşır. Portun dolu olması tek başına tanımlı servisi Çalışıyor durumuna geçirmez.
-- Worker süreç başlatıldığında Çalışıyor olur. Portlu servis, kendi süreç grubu beklenen TCP portunda dinleyene kadar Başlıyor durumunda kalır. Tek seferlik iş çıkışa kadar Çalışıyor durumundadır, kodu 0 ise Tamamlandı, farklıysa Hata olur. Biliniyorsa çıkış kodu veya sinyal gösterilir.
-- MVP dinleyen TCP soketlerini `lsof` ile izler. Doğrulanan adres ve port, PID, çalışma süresi ile alınabilen CPU ve bellek ölçümleri gösterilir. İncelenemeyen süreç veya dinleyicide ilgili ölçüm bilinmiyor olarak gösterilir. Tanımlanan ve gözlenen değerler ayrı tutulur.
+- [ ] Yönetilen servisler için `Durdu`, `Başlıyor`, `Çalışıyor`, `Durduruluyor`, `Tamamlandı`, `Hata` veya `Bekliyor` gösterilir. Dışarıdan açılan dinleyiciler ayrı bir `Harici` etiketi taşır. Portun dolu olması tek başına tanımlı servisi Çalışıyor durumuna geçirmez.
+- [ ] Worker süreç başlatıldığında Çalışıyor olur. Portlu servis, kendi süreç grubu beklenen TCP portunda dinleyene kadar Başlıyor durumunda kalır. Tek seferlik iş çıkışa kadar Çalışıyor durumundadır, kodu 0 ise Tamamlandı, farklıysa Hata olur. Biliniyorsa çıkış kodu veya sinyal gösterilir.
+- [ ] MVP dinleyen TCP soketlerini `lsof` ile izler. Doğrulanan adres ve port, PID, çalışma süresi ile alınabilen CPU ve bellek ölçümleri gösterilir. İncelenemeyen süreç veya dinleyicide ilgili ölçüm bilinmiyor olarak gösterilir. Tanımlanan ve gözlenen değerler ayrı tutulur.
 
 ### Port çakışma koruması
 
-- Başlatmadan önce istenen TCP portu IPv4 ve IPv6 için denetlenir. MVP aynı porttaki her dinleyiciyi olası çakışma sayar. Aynı portu isteyen DevDock başlatmaları sıraya alınır. Süreç oluşturulmadan hemen önce port, başlatmadan sonra beklenen dinleyici tekrar kontrol edilir. Arada başka süreç portu alırsa çakışma gösterilir ve o dinleyici hazırlık koşulunu karşılamaz.
-- Elde edilebildiğinde port sahibinin adresi, PID’si ve süreç kimliği gösterilir. İptal, elle başka port seçme veya `65535` sınırını aşmadan sonraki 100 port arasından ilk boş aday sunulur. Son iki işlem yalnız o çalıştırmaya uygulanır ve port aktarım yöntemi gerektirir. Arama sonuç vermezse veya port sahipliği doğrulanamazsa durum gösterilir, port kendiliğinden değiştirilmez.
-- Uygun port sahibini durdurmak için açık onay alınır. Sinyal öncesinde PID, başlangıç zamanı ve güncel dinleyici üzerinden sahiplik ve kimlik yeniden doğrulanır. Sahip değiştiyse kontrol başa döner. DevDock başlattıysa yönetilen durdurma akışı kullanılır. Kimliği bilinen, aynı kullanıcıya ait harici süreçte onaydan sonra yalnız o PID’ye `SIGTERM` gönderilir. Gerekirse kimlik yeniden doğrulanır ve `SIGKILL` için ayrı onay alınır. Başka kullanıcıya ait süreçler, sistem servisleri ve tanınan konteyner ya da servis yöneticisi dinleyicileri için MVP’de durdurma işlemi kapalıdır.
-- Onaylı durdurma sonrasında yeni denetim portun boş olduğunu gösterirse başlatılır. Kalan ya da portu yeni alan dinleyici bildirilir. Yığındaki bir servisin portu değişiyorsa ve ardından başlayacak servisler varsa işlem bekler. Sonraki servislerin ayarlarının uygun olduğu açıkça onaylanırsa devam eder. Diğer seçenek iptal edip kuralları düzenlemektir. MVP, bağımlı URL ve ortam değerlerini tanımlandığı biçimde kullanır.
+- [x] Başlatmadan önce istenen TCP portu IPv4 ve IPv6 için denetlenir. MVP aynı porttaki her dinleyiciyi olası çakışma sayar. Aynı portu isteyen DevDock başlatmaları sıraya alınır. Süreç oluşturulmadan hemen önce port, başlatmadan sonra beklenen dinleyici tekrar kontrol edilir. Arada başka süreç portu alırsa çakışma gösterilir ve o dinleyici hazırlık koşulunu karşılamaz.
+- [x] Elde edilebildiğinde port sahibinin adresi, PID’si ve süreç kimliği gösterilir. İptal, elle başka port seçme veya `65535` sınırını aşmadan sonraki 100 port arasından ilk boş aday sunulur. Son iki işlem yalnız o çalıştırmaya uygulanır ve port aktarım yöntemi gerektirir. Arama sonuç vermezse veya port sahipliği doğrulanamazsa durum gösterilir, port kendiliğinden değiştirilmez.
+- [x] Uygun port sahibini durdurmak için açık onay alınır. Sinyal öncesinde PID, başlangıç zamanı ve güncel dinleyici üzerinden sahiplik ve kimlik yeniden doğrulanır. Sahip değiştiyse kontrol başa döner. DevDock başlattıysa yönetilen durdurma akışı kullanılır. Kimliği bilinen, aynı kullanıcıya ait harici süreçte onaydan sonra yalnız o PID’ye `SIGTERM` gönderilir. Gerekirse kimlik yeniden doğrulanır ve `SIGKILL` için ayrı onay alınır. Başka kullanıcıya ait süreçler, sistem servisleri ve tanınan konteyner ya da servis yöneticisi dinleyicileri için MVP’de durdurma işlemi kapalıdır.
+- [x] Onaylı durdurma sonrasında yeni denetim portun boş olduğunu gösterirse başlatılır. Kalan ya da portu yeni alan dinleyici bildirilir. Yığındaki bir servisin portu değişiyorsa ve ardından başlayacak servisler varsa işlem bekler. Sonraki servislerin ayarlarının uygun olduğu açıkça onaylanırsa devam eder. Diğer seçenek iptal edip kuralları düzenlemektir. MVP, bağımlı URL ve ortam değerlerini tanımlandığı biçimde kullanır.
 
 ### Harici süreç algılama
 
-- Yeterli bilgi varsa çalışma dizini ve komut kayıtlı projeyle eşleştirilir. Belirsiz ya da eşleşmeyen dinleyiciler servise atanmaz ve bilinen adresleri ile portları gösterilir.
-- Harici port sahipliği ile DevDock’un çalıştırma sahipliği ayrı izlenir. Çakışmada Başlat onay ister. Yönetilen Yeniden Başlat ve Hepsini Durdur yalnız DevDock çalıştırmalarına uygulanır. Uygun harici dinleyici yukarıdaki onaylı işlemle durdurulabilir.
+- [ ] Yeterli bilgi varsa çalışma dizini ve komut kayıtlı projeyle eşleştirilir. Belirsiz ya da eşleşmeyen dinleyiciler servise atanmaz ve bilinen adresleri ile portları gösterilir.
+- [x] Harici port sahipliği ile DevDock’un çalıştırma sahipliği ayrı izlenir. Çakışmada Başlat onay ister. Yönetilen Yeniden Başlat ve Hepsini Durdur yalnız DevDock çalıştırmalarına uygulanır. Uygun harici dinleyici yukarıdaki onaylı işlemle durdurulabilir.
 
 ### Yönetilen süreçleri durdurma
 
-- Her DevDock çalıştırması ayrı süreç grubunda izlenir. Durdur önce gruba `SIGTERM` gönderir, üç saniye bekler ve doğrulanmış grup hâlâ yaşıyorsa `SIGKILL` uygular. Grubun durduğu doğrulanır. Kalan ya da doğrulanamayan dinleyici ayrıca bildirilir. Gruptan ayrılan alt süreçler yönetilen durdurma işleminin kapsamı dışındadır.
-- Hepsini Durdur etkin yönetilen servisleri önizler ve ters başlatma sırasıyla durdurur. Etkin çalıştırma varken uygulamadan çıkışta iptal etme veya çalıştırmaları durdurup çıkma seçenekleri sunulur. Uygulama yeniden açıldığında sahipliği güncel olarak doğrulanamayan süreçler harici sayılır.
+- [ ] Her DevDock çalıştırması ayrı süreç grubunda izlenir. Durdur önce gruba `SIGTERM` gönderir, üç saniye bekler ve doğrulanmış grup hâlâ yaşıyorsa `SIGKILL` uygular. Grubun durduğu doğrulanır. Kalan ya da doğrulanamayan dinleyici ayrıca bildirilir. Gruptan ayrılan alt süreçler yönetilen durdurma işleminin kapsamı dışındadır.
+- [x] Hepsini Durdur etkin yönetilen servisleri önizler ve ters başlatma sırasıyla durdurur. Etkin çalıştırma varken uygulamadan çıkışta iptal etme veya çalıştırmaları durdurup çıkma seçenekleri sunulur. Uygulama yeniden açıldığında sahipliği güncel olarak doğrulanamayan süreçler harici sayılır.
 
 ## 3. Gömülü Terminal ve Log Takibi
 
 - **Karşılaştırma:** ✓ `localhost` ve `process-compose` canlı log gösterir. `Portlivo` log takibi, `mprocs` etkileşimli terminal bölmeleri sunar.
 - **Çözdüğü sorun:** `Terminal.app` pencereleri arasında kaybolmadan sunucu çıktılarını, derleme hatalarını ve istek loglarını izlemeyi sağlar.
 - **Nasıl çalışır:**
-  - **MVP’de servis başına canlı konsol:** `stdout`/`stderr` akışını ANSI renkleri ve isteğe bağlı zaman damgalarıyla gösterir. Bellekteki sınırlı tampon kopyalanabilir ve temizlenebilir.
-  - **Bölünmüş görünüm:** 2–3 servisi (`frontend` + `api` gibi) yan yana sabitleyip ilişkili istekleri eşzamanlı izleme.
-  - **Arama, filtre ve bağlantılar:** Canlı metin arama, `ERROR`/`WARN` filtreleri, otomatik kaydırma kilidi ve tıklanabilir `http://localhost:...` bağlantıları.
-  - **İsteğe bağlı etkileşimli PTY:** Klavye girdisi gereken süreçlerde (`Ctrl+C`, `y/n` onayı, etkileşimli CLI) `forkpty` tabanlı etkileşimli oturum desteği.
+  - [ ] **MVP’de servis başına canlı konsol:** `stdout`/`stderr` akışını ANSI renkleri ve isteğe bağlı zaman damgalarıyla gösterir. Bellekteki sınırlı tampon kopyalanabilir ve temizlenebilir.
+  - [ ] **Bölünmüş görünüm:** 2–3 servisi (`frontend` + `api` gibi) yan yana sabitleyip ilişkili istekleri eşzamanlı izleme.
+  - [ ] **Arama, filtre ve bağlantılar:** Canlı metin arama, `ERROR`/`WARN` filtreleri, otomatik kaydırma kilidi ve tıklanabilir `http://localhost:...` bağlantıları.
+  - [ ] **İsteğe bağlı etkileşimli PTY:** Klavye girdisi gereken süreçlerde (`Ctrl+C`, `y/n` onayı, etkileşimli CLI) `forkpty` tabanlı etkileşimli oturum desteği.
 
 ---
 
@@ -114,24 +114,24 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 - **Karşılaştırma:** ✓ `localhost` ve `Portlivo` menü çubuğundan tanımlı projeleri başlatır. `Ports` gibi izleyiciler görüntüleme, tarayıcıda açma ve durdurma sunar.
 - **Çözdüğü sorun:** Ana pencereyi sürekli açık tutmadan günlük başlat/durdur/tarayıcıda aç işlemlerini saniyeler içinde yapmayı sağlar.
 - **Nasıl çalışır:**
-  - Menü çubuğu simgesinde çalışan servis sayısı canlı gösterilir.
-  - Simgeye tıklandığında çalışan ve sık kullanılan projeler kompakt açılır pencerede listelenir; tek tıkla **Başlat**, **Durdur**, **Yeniden Başlat**, **Tarayıcıda Aç** ve **Ana Pencereyi Göster** sunulur.
+  - [ ] Menü çubuğu simgesinde çalışan servis sayısı canlı gösterilir.
+  - [ ] Simgeye tıklandığında çalışan ve sık kullanılan projeler kompakt açılır pencerede listelenir; tek tıkla **Başlat**, **Durdur**, **Yeniden Başlat**, **Tarayıcıda Aç** ve **Ana Pencereyi Göster** sunulur.
 
 ### Grup başlatma (Profile / Stack)
 
-- Hepsini Başlat proje sırasını izler. Portsuz uzun süreli serviste sürecin başlaması, portlu serviste beklenen TCP dinleyicisi ve tek seferlik işte çıkış kodu 0 beklenir. DevDock tarafından yönetilen hazır servis yeniden kullanılır. Servis zaten başlıyorsa mevcut çalıştırma beklenir. Yeni yığın başlangıcında tek seferlik iş tekrar çalışır.
-- Hazır olma veya tamamlanma için servis başına varsayılan 30 saniyelik başlatma zaman aşımı uygulanır. Hata, port çakışması veya zaman aşımı sonraki adımları bekletir. Uygun çakışma işlemi bekleyen denemeyi sürdürebilir. Zaman aşımında yalnız o denemenin yönetilen süreci durdurulur. Sorunlu bağımlılık gösterilir ve daha önce başarıyla başlayan servisler inceleme veya Hepsini Durdur için açık kalır.
-- İptal, sıradaki servisler başlamadan bekleyen başlatma dizisini keser. Hepsini Durdur bekleyen başlatmayı da iptal eder ve hâlâ başlamakta olanlar dahil projedeki tüm etkin yönetilen süreçleri durdurur. İsimli profiller, HTTP/log hazırlık kontrolleri ve otomatik kurtarma sonraki aşamadadır.
+- [x] Hepsini Başlat proje sırasını izler. Portsuz uzun süreli serviste sürecin başlaması, portlu serviste beklenen TCP dinleyicisi ve tek seferlik işte çıkış kodu 0 beklenir. DevDock tarafından yönetilen hazır servis yeniden kullanılır. Servis zaten başlıyorsa mevcut çalıştırma beklenir. Yeni yığın başlangıcında tek seferlik iş tekrar çalışır.
+- [x] Hazır olma veya tamamlanma için servis başına varsayılan 30 saniyelik başlatma zaman aşımı uygulanır. Hata, port çakışması veya zaman aşımı sonraki adımları bekletir. Uygun çakışma işlemi bekleyen denemeyi sürdürebilir. Zaman aşımında yalnız o denemenin yönetilen süreci durdurulur. Sorunlu bağımlılık gösterilir ve daha önce başarıyla başlayan servisler inceleme veya Hepsini Durdur için açık kalır.
+- [x] İptal, sıradaki servisler başlamadan bekleyen başlatma dizisini keser. Hepsini Durdur bekleyen başlatmayı da iptal eder ve hâlâ başlamakta olanlar dahil projedeki tüm etkin yönetilen süreçleri durdurur. İsimli profiller, HTTP/log hazırlık kontrolleri ve otomatik kurtarma sonraki aşamadadır.
 
 ### Hızlı kısayollar ve proje tarayıcısı
 - **Karşılaştırma:** ◐ `Portlivo` editör işlemleri sunar, `Ports` sürecin terminalini açar ve `Portman` süreç bilgilerini kopyalar. Birden çok kökten toplu içe aktarma ayrı bir planlanan akıştır.
 - **Çözdüğü sorun:** 30'dan fazla yerel proje arasında çalışan sunucu, kod ve klasör geçişlerini hızlandırır.
 - **Nasıl çalışır:**
-  - Her proje kartında tek tıkla **Finder'da Aç**, **IDE / Editörde Aç** (ayarlanabilir), **Tarayıcıda Aç** (`http://localhost:<etkinPort>`) ve **Adresi / Yolu Kopyala**.
-  - **Proje klasörü tarayıcısı:** `~/Documents/Projects` (ve eklenen diğer kök klasörleri) tarar, henüz eklenmemiş projeleri otomatik algılanan kural önizlemesiyle listeler ve **tek tıkla içe aktarma** sunar.
+  - [ ] Her proje kartında tek tıkla **Finder'da Aç**, **IDE / Editörde Aç** (ayarlanabilir), **Tarayıcıda Aç** (`http://localhost:<etkinPort>`) ve **Adresi / Yolu Kopyala**.
+  - [ ] **Proje klasörü tarayıcısı:** `~/Documents/Projects` (ve eklenen diğer kök klasörleri) tarar, henüz eklenmemiş projeleri otomatik algılanan kural önizlemesiyle listeler ve **tek tıkla içe aktarma** sunar.
 
 ### Yerel macOS tasarımı
-- Swift 6, SwiftUI + AppKit, macOS 26+ üzerinde Liquid Glass, sistem açık/koyu teması, gradyansız düz renkler ve tam İngilizce + Türkçe arayüz desteği.
+- [x] Swift 6, SwiftUI + AppKit, macOS 26+ üzerinde Liquid Glass, sistem açık/koyu teması, gradyansız düz renkler ve tam İngilizce + Türkçe arayüz desteği.
 
 ---
 
