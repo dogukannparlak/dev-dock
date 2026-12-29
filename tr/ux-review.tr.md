@@ -118,7 +118,7 @@ Her faz bağımsız bir commit/kilometre taşı olarak teslim edilebilir. Süre 
   - [x] Arama, **Yalnızca önerisi olanlar** filtresi, **Tümünü seç / Seçimi temizle** ve özet sayaç (`yeni · zaten ekli · seçili`).
   - [x] Daraltılabilir proje satırları, yığın rozetleri (`Manifest`, `Node`, `Python`, `Swift`, `Docker`), `package.json` script önizlemesi ve içe aktarmadan önce **+ Servis Ekle**.
   - [x] `package.json` otomatik port tahmini, `devdock.json` önceliği ve `frontend/`/`backend/`/`api/`/`web/`/`server/` alt klasör taraması + birim testleri (`DiscoveryTests` + `translationParity` geçti, 0 SwiftLint ihlali).
-  - [ ] *Kalan doğrulama:* Çalışma ağacındaki untracked `MacUpdateInstaller.swift` hatası giderildikten sonra `DevDock` uygulama hedefinin tam derlemesi.
+  - [x] `MacUpdateInstaller.swift` içindeki `SecCode` → `SecStaticCode` tip hatası giderildi; `DevDock` tam derlemesi ve 35/35 test geçti.
 
 ### Faz 1 — Hızlı Kazanımlar ve SwiftUI Hata Düzeltmeleri *(~8–12 dk)*
 - **Kapsanan bulgular:** #3, #4 (arama ve kimlik hatası), #8, #12, #14

@@ -115,7 +115,7 @@ Each phase is scoped as an independent commit/milestone. Time estimates are for 
   - [x] Project search, **Only with suggestions** filter, **Select all / Clear selection**, and summary counts (`new · already tracked · selected`).
   - [x] Collapsible project rows, stack badges (`Manifest`, `Node`, `Python`, `Swift`, `Docker`), `package.json` script previews, and **+ Add Service** before import.
   - [x] `package.json` automatic port inference, `devdock.json` precedence, and monorepo subfolder scanning (`frontend/`, `backend/`, `api/`, `web/`, `server/`) + unit tests (`DiscoveryTests` + `translationParity` passed, 0 SwiftLint violations).
-  - [ ] *Remaining verification:* Full `DevDock` executable build once the untracked `MacUpdateInstaller.swift` compile error is resolved.
+  - [x] Fixed `SecCode` → `SecStaticCode` compile error in `MacUpdateInstaller.swift`; full `DevDock` build and all 35/35 tests passed.
 
 ### Phase 1 — Quick Wins & SwiftUI Bug Fixes *(~8–12 min)*
 - **Findings covered:** #3, #4 (search & identity bug), #8, #12, #14
