@@ -160,6 +160,8 @@ See [docs/ux-review.md](docs/ux-review.md) for the full code-backed audit and pr
 - [ ] **Panel deletion & reordering:** Confirmed project deletion (checking active runs), service rule deletion, and service startup reordering directly in the main workspace.
 - [ ] **Settings tab / window (`Settings`):** Consolidate scattered preferences (default editor, global port shortcut, workspace scan roots, port conflict behavior, app updates) into a native macOS Settings window (`⌘,`).
 - [ ] **Full-row Output toggle:** Make the entire `Output` header bar in `ServiceCard` clickable to expand/collapse logs rather than only the small disclosure chevron.
+- [x] **Scan Workspace improvements:** Persistent scan session preserved across window closes, manual **Scan / Clear**, adding roots or single project folders directly, project search and **Only with suggestions** filter, collapsible rows, stack badges (`Manifest`/`Node`/`Python`/`Swift`/`Docker`), script previews, and **+ Add Service** before import.
+- [x] **Smart project discovery:** Automatic port inference for `package.json` (Vite/Next/Astro/`--port`/`-p`/`PORT=`), direct `devdock.json` manifest precedence, and subfolder scanning (`frontend/`, `backend/`, `api/`, `web/`, `server/`).
 
 ---
 

@@ -160,6 +160,8 @@ Ayrıntılı kod taraması ve önceliklendirilmiş hata listesi için bkz. [tr/u
 - [ ] **Panelde silme ve düzenleme:** Ana panelden proje silme (onaylı, aktif servis kontrolüyle), servis kuralı silme ve servis başlatma sırasını değiştirme.
 - [ ] **Ayarlar sekmesi / penceresi (`Settings`):** Dağınık ayarları (varsayılan editör, genel port kısayolu, tarama klasörleri, varsayılan port davranışı, uygulama güncellemeleri) tek bir yerel macOS Ayarlar penceresinde (`⌘,`) toplama.
 - [ ] **Çıktı (`Output`) alanının tamamıyla açılıp kapanması:** Servis kartındaki çıktı başlığında yalnız küçük oka değil, başlık satırının tüm etkileşimli alanına tıklayınca çıktıyı açıp kapatma.
+- [x] **Çalışma Alanını Tara (`Scan Workspace`) iyileştirmeleri:** Pencere kapanınca silinmeyen kalıcı tarama oturumu, isteğe bağlı **Tara / Temizle**, kök veya tekil klasör ekleme, proje araması ve **Yalnızca önerisi olanlar** filtresi, daraltılabilir satırlar, yığın rozetleri (`Manifest`/`Node`/`Python`/`Swift`/`Docker`), script önizlemesi ve içe aktarmadan önce **+ Servis Ekle**.
+- [x] **Akıllı proje algılama:** `package.json` için otomatik port tahmini (Vite/Next/Astro/`--port`/`-p`/`PORT=`), `devdock.json` varsa doğrudan manifestten öneri üretme ve `frontend/`/`backend/`/`api/`/`web/`/`server/` alt klasör taraması.
 
 ---
 

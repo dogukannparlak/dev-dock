@@ -111,6 +111,15 @@ MVP çekirdek yetenekleri (süreç grubu yönetimi, `.env` yükleme, port çakı
 
 Her faz bağımsız bir commit/kilometre taşı olarak teslim edilebilir. Süre tahminleri işi uygulayacak ajan içindir; her faz sonunda `swift build`, `swift test` ve `swiftlint lint --no-cache Sources Tests Package.swift` çalıştırılır ve `tr/future.tr.md` / `future.md` kutucukları güncellenir.
 
+### Faz 0 — Çalışma Alanını Tara (`Scan Workspace`) İyileştirmeleri *(tamamlandı · `696f99b`)*
+- **Etkilenen dosyalar:** `ProjectDiscovery.swift`, `WorkspaceScan.swift`, `DiscoveryDraft.swift`, `DiscoveryRow.swift`, `DiscoveryView.swift`, `WorkspaceModel.swift`, `WorkspaceView.swift`, `en.lproj` & `tr.lproj`, `DiscoveryTests.swift`
+- **Görevler:**
+  - [x] Kalıcı tarama oturumu (`DiscoverySession`): pencere kapanınca liste silinmez, yalnız **Temizle** ile sıfırlanır; **Tara** ile tüm ekli kökler taranır; **Proje klasörü ekle** ile tek klasör doğrudan listeye eklenebilir.
+  - [x] Arama, **Yalnızca önerisi olanlar** filtresi, **Tümünü seç / Seçimi temizle** ve özet sayaç (`yeni · zaten ekli · seçili`).
+  - [x] Daraltılabilir proje satırları, yığın rozetleri (`Manifest`, `Node`, `Python`, `Swift`, `Docker`), `package.json` script önizlemesi ve içe aktarmadan önce **+ Servis Ekle**.
+  - [x] `package.json` otomatik port tahmini, `devdock.json` önceliği ve `frontend/`/`backend/`/`api/`/`web/`/`server/` alt klasör taraması + birim testleri (`DiscoveryTests` + `translationParity` geçti, 0 SwiftLint ihlali).
+  - [ ] *Kalan doğrulama:* Çalışma ağacındaki untracked `MacUpdateInstaller.swift` hatası giderildikten sonra `DevDock` uygulama hedefinin tam derlemesi.
+
 ### Faz 1 — Hızlı Kazanımlar ve SwiftUI Hata Düzeltmeleri *(~8–12 dk)*
 - **Kapsanan bulgular:** #3, #4 (arama ve kimlik hatası), #8, #12, #14
 - **Etkilenen dosyalar:** `ServiceCard.swift`, `PortListView.swift`, `CommandPalette.swift`, `WorkspaceView.swift`, `en.lproj` & `tr.lproj`

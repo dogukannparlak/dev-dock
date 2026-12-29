@@ -108,6 +108,15 @@ The MVP core (process-group management, `.env` loading, TCP conflict guard, reda
 
 Each phase is scoped as an independent commit/milestone. Time estimates are for the implementing agent; each phase ends with `swift build`, `swift test`, `swiftlint lint --no-cache Sources Tests Package.swift`, and checkbox updates in `future.md` / `tr/future.tr.md`.
 
+### Phase 0 — Scan Workspace Improvements *(completed · `696f99b`)*
+- **Files:** `ProjectDiscovery.swift`, `WorkspaceScan.swift`, `DiscoveryDraft.swift`, `DiscoveryRow.swift`, `DiscoveryView.swift`, `WorkspaceModel.swift`, `WorkspaceView.swift`, `en.lproj` & `tr.lproj`, `DiscoveryTests.swift`
+- **Tasks:**
+  - [x] Persistent `DiscoverySession`: results survive window closes and only reset on **Clear**; **Scan** scans all configured roots on demand; **Add project folder** inserts a single folder directly.
+  - [x] Project search, **Only with suggestions** filter, **Select all / Clear selection**, and summary counts (`new · already tracked · selected`).
+  - [x] Collapsible project rows, stack badges (`Manifest`, `Node`, `Python`, `Swift`, `Docker`), `package.json` script previews, and **+ Add Service** before import.
+  - [x] `package.json` automatic port inference, `devdock.json` precedence, and monorepo subfolder scanning (`frontend/`, `backend/`, `api/`, `web/`, `server/`) + unit tests (`DiscoveryTests` + `translationParity` passed, 0 SwiftLint violations).
+  - [ ] *Remaining verification:* Full `DevDock` executable build once the untracked `MacUpdateInstaller.swift` compile error is resolved.
+
 ### Phase 1 — Quick Wins & SwiftUI Bug Fixes *(~8–12 min)*
 - **Findings covered:** #3, #4 (search & identity bug), #8, #12, #14
 - **Files:** `ServiceCard.swift`, `PortListView.swift`, `CommandPalette.swift`, `WorkspaceView.swift`, `en.lproj` & `tr.lproj`
