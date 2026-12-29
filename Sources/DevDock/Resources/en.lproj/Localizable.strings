@@ -235,3 +235,6 @@
 "Dependent service refused connection." = "Dependent service refused connection.";
 "Port is already in use by another process." = "Port is already in use by another process.";
 "Missing dependency or virtual environment." = "Missing dependency or virtual environment.";
+"Language" = "Language";
+"App language" = "App language";
+"System" = "System";

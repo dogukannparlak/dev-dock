@@ -10,7 +10,7 @@ func previewsManifestMerge() throws {
     let other = ServiceRule(name: "Worker", command: "worker")
     let project = ProjectDefinition(name: "Old", rootPath: root.path, services: [current, other])
     let manifest = try decodeManifest("""
-    {"schemaVersion":1,"name":"New","notes":"Uses local HTTPS on /panel","services":[
+    {"schemaVersion":1,"name":"New","notes":{"en":"Uses local HTTPS on /panel","tr":"Yerel HTTPS /panel kullanır"},"services":[
       {"name":"API","command":"run-api","port":3000},
       {"name":"Build","command":"build","kind":"job"}
     ]}
@@ -19,7 +19,8 @@ func previewsManifestMerge() throws {
     #expect(plan.original == project)
     #expect(plan.project.id == project.id)
     #expect(plan.project.name == "New")
-    #expect(plan.project.notes == "Uses local HTTPS on /panel")
+    #expect(plan.project.notes?.text(for: "en") == "Uses local HTTPS on /panel")
+    #expect(plan.project.notes?.text(for: "tr") == "Yerel HTTPS /panel kullanır")
     #expect(plan.project.services.map(\.name) == ["API", "Build", "Worker"])
     #expect(plan.project.services[0].id == current.id)
     #expect(plan.project.services[0].environment == current.environment)

@@ -235,3 +235,6 @@
 "Dependent service refused connection." = "Bağımlı servise bağlanılamadı.";
 "Port is already in use by another process." = "Port başka bir süreç tarafından kullanılıyor.";
 "Missing dependency or virtual environment." = "Eksik paket veya sanal ortam; bağımlılıkları kurun.";
+"Language" = "Dil";
+"App language" = "Uygulama dili";
+"System" = "Sistem";

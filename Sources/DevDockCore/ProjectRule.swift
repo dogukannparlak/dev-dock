@@ -1,5 +1,69 @@
 import Foundation
 
+/// Proje notu: tek bir düz metin veya dil koduna göre (`tr`, `en` vb.) sözlük olarak saklanır.
+public struct LocalizedNote: Codable, Hashable, Sendable {
+    public var plain: String?
+    public var translations: [String: String]
+
+    public init(_ plain: String) {
+        let trimmed = plain.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.plain = trimmed.isEmpty ? nil : trimmed
+        self.translations = [:]
+    }
+
+    public init(translations: [String: String]) {
+        self.plain = nil
+        var cleaned: [String: String] = [:]
+        for (key, value) in translations {
+            let lang = key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !lang.isEmpty, !text.isEmpty { cleaned[lang] = text }
+        }
+        self.translations = cleaned
+    }
+
+    public var isEmpty: Bool {
+        (plain?.isEmpty ?? true) && translations.isEmpty
+    }
+
+    public var allValues: [String] {
+        if let plain { return [plain] }
+        return Array(translations.values)
+    }
+
+    public func text(for languageCode: String) -> String? {
+        if let plain, !plain.isEmpty { return plain }
+        let code = languageCode.lowercased()
+        if let exact = translations[code], !exact.isEmpty { return exact }
+        if let prefix = code.split(separator: "-").first.map(String.init),
+           let short = translations[prefix], !short.isEmpty {
+            return short
+        }
+        if let english = translations["en"], !english.isEmpty { return english }
+        if let turkish = translations["tr"], !turkish.isEmpty { return turkish }
+        return translations.sorted { $0.key < $1.key }.first?.value
+    }
+
+    public init(from decoder: Decoder) throws {
+        let single = try decoder.singleValueContainer()
+        if let text = try? single.decode(String.self) {
+            self.init(text)
+            return
+        }
+        let map = try single.decode([String: String].self)
+        self.init(translations: map)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var single = encoder.singleValueContainer()
+        if let plain {
+            try single.encode(plain)
+        } else {
+            try single.encode(translations)
+        }
+    }
+}
+
 /// Tek bir projenin yerel geliştirme yapılandırması.
 public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
     public let id: UUID
@@ -7,7 +71,7 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
     public var rootPath: String
     public var services: [ServiceRule]
     public var tags: [String]
-    public var notes: String?
+    public var notes: LocalizedNote?
 
     public init(
         id: UUID = UUID(),
@@ -15,7 +79,7 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         rootPath: String,
         services: [ServiceRule] = [],
         tags: [String] = [],
-        notes: String? = nil
+        notes: LocalizedNote? = nil
     ) {
         self.id = id
         self.name = name
@@ -36,7 +100,8 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         self.rootPath = try container.decode(String.self, forKey: .rootPath)
         self.services = try container.decodeIfPresent([ServiceRule].self, forKey: .services) ?? []
         self.tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
-        self.notes = try container.decodeIfPresent(String.self, forKey: .notes)
+        let decodedNotes = try container.decodeIfPresent(LocalizedNote.self, forKey: .notes)
+        self.notes = decodedNotes?.isEmpty == true ? nil : decodedNotes
     }
 
     @discardableResult

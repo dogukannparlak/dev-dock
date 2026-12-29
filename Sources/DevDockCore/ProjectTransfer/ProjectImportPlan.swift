@@ -20,12 +20,7 @@ public struct ProjectImportPlan: Identifiable, Sendable {
         let original = existing
         var project = existing ?? ProjectDefinition(name: name, rootPath: root.path)
         project.name = name
-        if let rawNotes = manifest.notes {
-            let trimmed = rawNotes.trimmingCharacters(in: .whitespacesAndNewlines)
-            project.notes = trimmed.isEmpty ? nil : trimmed
-        } else {
-            project.notes = nil
-        }
+        project.notes = manifest.notes?.isEmpty == true ? nil : manifest.notes
         var changes: [Change] = []
         var processed = Set<UUID>()
         var names = Set<String>()

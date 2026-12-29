@@ -210,7 +210,7 @@ struct WorkspaceView: View {
                 Text(project.rootPath)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                if let notes = project.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+                if let notes = project.notes?.text(for: L10n.activeLanguageCode), !notes.isEmpty {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "note.text")
                             .foregroundStyle(.secondary)

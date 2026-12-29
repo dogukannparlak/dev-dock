@@ -1,9 +1,49 @@
 import DevDockCore
 import Foundation
 
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case turkish = "tr"
+    case english = "en"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .system: return L10n.text("System")
+        case .turkish: return "Türkçe"
+        case .english: return "English"
+        }
+    }
+}
+
 enum L10n {
+    static let preferenceKey = "appLanguage"
+
+    static var selection: AppLanguage {
+        let raw = UserDefaults.standard.string(forKey: preferenceKey) ?? AppLanguage.system.rawValue
+        return AppLanguage(rawValue: raw) ?? .system
+    }
+
+    static var activeLanguageCode: String {
+        switch selection {
+        case .turkish: return "tr"
+        case .english: return "en"
+        case .system:
+            return Locale.preferredLanguages.first?.lowercased().hasPrefix("tr") == true ? "tr" : "en"
+        }
+    }
+
+    private static var activeBundle: Bundle {
+        if let path = Bundle.module.path(forResource: activeLanguageCode, ofType: "lproj"),
+           let localized = Bundle(path: path) {
+            return localized
+        }
+        return Bundle.module
+    }
+
     static func text(_ key: String) -> String {
-        Bundle.module.localizedString(forKey: key, value: key, table: nil)
+        activeBundle.localizedString(forKey: key, value: key, table: nil)
     }
 
     static func status(_ state: ServiceRuntimeState) -> String {

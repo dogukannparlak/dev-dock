@@ -23,6 +23,7 @@ struct SettingsView: View {
 
 private struct GeneralSettingsTab: View {
     let model: WorkspaceModel
+    @AppStorage(L10n.preferenceKey) private var appLanguage = AppLanguage.system.rawValue
     @AppStorage("editor") private var editor = "/Applications/Visual Studio Code.app"
     @AppStorage("autoSelectNextFreePort") private var autoSelectNextFreePort = false
 
@@ -32,6 +33,13 @@ private struct GeneralSettingsTab: View {
 
     var body: some View {
         Form {
+            Section(L10n.text("Language")) {
+                Picker(L10n.text("App language"), selection: $appLanguage) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.displayName).tag(option.rawValue)
+                    }
+                }
+            }
             Section(L10n.text("Editor")) {
                 LabeledContent(L10n.text("Default editor")) {
                     HStack {

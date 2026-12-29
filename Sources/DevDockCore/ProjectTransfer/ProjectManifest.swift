@@ -5,13 +5,13 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
 
     public let schemaVersion: Int
     public let name: String
-    public let notes: String?
+    public let notes: LocalizedNote?
     public let services: [ManifestService]
 
-    public init(schemaVersion: Int, name: String, notes: String? = nil, services: [ManifestService]) {
+    public init(schemaVersion: Int, name: String, notes: LocalizedNote? = nil, services: [ManifestService]) {
         self.schemaVersion = schemaVersion
         self.name = name
-        self.notes = notes
+        self.notes = notes?.isEmpty == true ? nil : notes
         self.services = services
     }
 
@@ -29,11 +29,11 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
     }
 
     public static func export(_ project: ProjectDefinition) throws -> Data {
-        let trimmedNotes = project.notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let exportNotes = project.notes?.isEmpty == true ? nil : project.notes
         let manifest = Self(
             schemaVersion: 1,
             name: project.name,
-            notes: trimmedNotes?.isEmpty == true ? nil : trimmedNotes,
+            notes: exportNotes,
             services: project.services.map(ManifestService.init)
         )
         try manifest.checkExportValues(project)
@@ -57,7 +57,7 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
             )
             values.formUnion(resolved.redactedValues)
         }
-        let fields = [name, notes].compactMap { $0 } + services.flatMap { service in
+        let fields = [name] + (notes?.allValues ?? []) + services.flatMap { service in
             [service.name, service.command, service.workingDirectory, service.portVariable,
              service.browserTemplate, service.readinessLog, service.readinessPath].compactMap { $0 }
         }
