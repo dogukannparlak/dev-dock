@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Added `future.md` overlap markers (`✓`, `◐`, `○`) to every app table row and candidate feature in `docs/similar-apps.md` and `tr/similar-apps.tr.md`.
 - Cross-referenced every planned feature in `future.md` and `tr/future.tr.md` against `docs/similar-apps.md` / `tr/similar-apps.tr.md` with overlap markers (`✓`, `◐`, `★`), expanded "what it solves / how it works" explanations, and added a summary table of remaining candidate features.
 
 ### Added
