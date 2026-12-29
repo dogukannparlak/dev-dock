@@ -15,6 +15,7 @@ struct WorkspaceView: View {
     @State private var renameText = ""
     @State private var removeTarget: ProjectDefinition?
     @State private var sidebarQuery = ""
+    @State private var manifestRefreshTick = 0
 
     private var filteredProjects: [ProjectDefinition] {
         let terms = sidebarQuery.split(separator: " ").map(String.init)
@@ -73,6 +74,9 @@ struct WorkspaceView: View {
                     Button(L10n.text("Add Project"), action: addProject)
                 }
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            manifestRefreshTick += 1
         }
         .onChange(of: model.selectedProject) { _, project in
             if let project { selection = project }
@@ -193,10 +197,14 @@ struct WorkspaceView: View {
     }
 
     private func projectDetail(_ project: ProjectDefinition) -> some View {
-        ScrollView {
+        let drift = (manifestRefreshTick >= 0) ? model.manifestDriftPlan(for: project) : nil
+        return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if let drift = model.manifestDriftPlan(for: project) {
-                    ManifestDriftBanner { importPlan = drift }
+                if let drift {
+                    ManifestDriftBanner(
+                        review: { importPlan = drift },
+                        edit: { openProjectManifest(project) }
+                    )
                 }
                 ProjectActions(project: project, model: model)
                 Text(project.rootPath)
@@ -233,6 +241,13 @@ struct WorkspaceView: View {
                           && model.stackProjectID != project.id)
             Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
             Menu(L10n.text("Project Manifest"), systemImage: "doc.text") {
+                Button(L10n.text("Edit devdock.json"), systemImage: "pencil.and.outline") {
+                    openProjectManifest(project)
+                }
+                Button(L10n.text("Reload devdock.json"), systemImage: "arrow.clockwise") {
+                    reloadProjectManifest(project)
+                }
+                Divider()
                 Button(L10n.text("Export JSON")) { exportManifest(project) }
                 Button(L10n.text("Show Managed Manifest in Finder")) { showManagedManifest(project) }
                 Button(L10n.text("Review Managed Manifest Changes")) { reviewManagedManifest(project) }
@@ -299,10 +314,56 @@ private extension WorkspaceView {
             model.message = ManifestFiles.message(error)
         }
     }
+
+    func openProjectManifest(_ project: ProjectDefinition) {
+        let root = URL(fileURLWithPath: project.rootPath, isDirectory: true)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let file = root.appendingPathComponent("devdock.json")
+        do {
+            if !FileManager.default.fileExists(atPath: file.path) {
+                let data = try ProjectManifest.export(project)
+                try data.write(to: file, options: .atomic)
+            }
+            let editor = UserDefaults.standard.string(forKey: "editor") ?? "/Applications/Visual Studio Code.app"
+            if FileManager.default.fileExists(atPath: editor) {
+                Task {
+                    _ = try? await NSWorkspace.shared.open(
+                        [file], withApplicationAt: URL(fileURLWithPath: editor), configuration: .init()
+                    )
+                }
+            } else {
+                NSWorkspace.shared.open(file)
+            }
+        } catch {
+            model.message = ManifestFiles.message(error)
+        }
+    }
+
+    func reloadProjectManifest(_ project: ProjectDefinition) {
+        manifestRefreshTick += 1
+        let root = URL(fileURLWithPath: project.rootPath, isDirectory: true)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let file = root.appendingPathComponent("devdock.json")
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            model.message = L10n.text("No devdock.json found in this project.")
+            return
+        }
+        do {
+            let plan = try model.previewImport(from: file)
+            if plan.hasChanges {
+                importPlan = plan
+            } else {
+                model.message = L10n.text("devdock.json is already in sync.")
+            }
+        } catch {
+            model.message = ManifestFiles.message(error)
+        }
+    }
 }
 
 private struct ManifestDriftBanner: View {
     let review: () -> Void
+    let edit: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -311,6 +372,7 @@ private struct ManifestDriftBanner: View {
             Text(L10n.text("devdock.json in this repository differs from saved rules."))
                 .font(.callout)
             Spacer(minLength: 0)
+            Button(L10n.text("Edit devdock.json"), action: edit)
             Button(L10n.text("Review & Sync"), action: review)
         }
         .padding(10)

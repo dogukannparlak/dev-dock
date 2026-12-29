@@ -19,7 +19,7 @@ func previewsManifestMerge() throws {
     #expect(plan.original == project)
     #expect(plan.project.id == project.id)
     #expect(plan.project.name == "New")
-    #expect(plan.project.services.map(\.name) == ["API", "Worker", "Build"])
+    #expect(plan.project.services.map(\.name) == ["API", "Build", "Worker"])
     #expect(plan.project.services[0].id == current.id)
     #expect(plan.project.services[0].environment == current.environment)
     #expect(plan.changes.count == 2)

@@ -226,3 +226,7 @@
 "Review & Sync" = "Review & Sync";
 "Shared port" = "Shared port";
 "Degraded" = "Degraded";
+"Edit devdock.json" = "Edit devdock.json";
+"Reload devdock.json" = "Reload devdock.json";
+"No devdock.json found in this project." = "No devdock.json found in this project.";
+"devdock.json is already in sync." = "devdock.json is already in sync.";

@@ -23,6 +23,7 @@ public struct ProjectImportPlan: Identifiable, Sendable {
         var changes: [Change] = []
         var processed = Set<UUID>()
         var names = Set<String>()
+        var ordered: [ServiceRule] = []
         for (index, entry) in manifest.services.enumerated() {
             let row = index + 1
             let serviceName = entry.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -38,13 +39,11 @@ public struct ProjectImportPlan: Identifiable, Sendable {
             let after = entry.rule(existing: before)
             guard processed.insert(after.id).inserted else { throw ManifestError.duplicateService(row) }
             try entry.validate(after, root: root, row: row)
-            if let match {
-                project.services[match] = after
-            } else {
-                project.services.append(after)
-            }
+            ordered.append(after)
             if before != after { changes.append(Change(before: before, after: after)) }
         }
+        let localOnly = project.services.filter { !processed.contains($0.id) }
+        project.services = ordered + localOnly
         self.original = original
         self.project = project
         self.changes = changes
