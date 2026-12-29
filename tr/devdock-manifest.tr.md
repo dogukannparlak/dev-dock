@@ -65,6 +65,45 @@ Diskteki `devdock.json` değiştiğinde DevDock penceresi öne geldiği anda oto
 
 ---
 
+## İsteğe Bağlı `setup` (Eksik Önkoşul Kontrolü ve Kurulumu)
+
+Başlatma öncesinde her adımın `check` komutu çalışır. Çıkış kodu `0` olanlar (zaten kurulu olanlar) atlanır; eksikler varsa **"Kur ve Başlat"** penceresi açılır.
+
+```json
+"setup": [
+  {
+    "name": "Python sanal ortamı",
+    "check": "test -x .venv/bin/python",
+    "install": "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+  },
+  {
+    "name": "Docker / OrbStack",
+    "check": "docker info >/dev/null 2>&1",
+    "openApp": "/Applications/OrbStack.app"
+  }
+]
+```
+
+## İsteğe Bağlı `builds` (Sürümlü Build Alma ve Temizlik)
+
+Repo `VERSION` + git commit ile kurulu `.app` sürümünü karşılaştırır; build komutuna `DEVDOCK_VERSION`, `DEVDOCK_DATE`, `DEVDOCK_SHA`, `DEVDOCK_ARTIFACT_NAME` (`{NAME}-v{VERSION}-{DATE}`) ve `DEVDOCK_OUTPUT_DIR` değişkenlerini aktarır; `keepLatest` dışındaki eski çıktıları onaylı temizler.
+
+```json
+"builds": [
+  {
+    "name": "Release macOS App",
+    "command": "./scripts/install.sh",
+    "outputDir": "dist/builds",
+    "artifactPattern": "{NAME}-v{VERSION}-{DATE}",
+    "installedAppPath": "/Applications/DevDock.app",
+    "versionFile": "VERSION",
+    "keepLatest": 3
+  }
+]
+```
+
+---
+
 ## Evrensel Şablonlar
 
 ### 1. HTTPS + Altyapı + Özel Panel Rotası (FastAPI / Uvicorn TLS + Docker)

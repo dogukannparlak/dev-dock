@@ -11,5 +11,16 @@
       "command": "swift run DevDock",
       "injectPort": false
     }
+  ],
+  "builds": [
+    {
+      "name": "Release macOS App",
+      "command": "./scripts/install.sh",
+      "outputDir": "dist/builds",
+      "artifactPattern": "{NAME}-v{VERSION}-{DATE}",
+      "installedAppPath": "/Applications/DevDock.app",
+      "versionFile": "VERSION",
+      "keepLatest": 3
+    }
   ]
 }

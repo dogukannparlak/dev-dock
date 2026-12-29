@@ -2,8 +2,23 @@ import DevDockCore
 import Foundation
 
 extension WorkspaceModel {
-    func startStack(project: ProjectDefinition) {
+    func startStack(project: ProjectDefinition, skipSetupCheck: Bool = false) {
         guard let first = project.services.first else { return }
+        if !skipSetupCheck && !project.setup.isEmpty {
+            Task { [weak self] in
+                let checks = await SetupRunner.checkAll(project: project)
+                let missing = checks.filter { !$0.satisfied }.map(\.step)
+                guard let self else { return }
+                if !missing.isEmpty {
+                    pendingSetup = PendingSetup(project: project, missing: missing) { [weak self] in
+                        self?.startStack(project: project, skipSetupCheck: true)
+                    }
+                } else {
+                    startStack(LaunchRequest(project: project, rule: first, following: Array(project.services.dropFirst())))
+                }
+            }
+            return
+        }
         startStack(LaunchRequest(project: project, rule: first, following: Array(project.services.dropFirst())))
     }
 

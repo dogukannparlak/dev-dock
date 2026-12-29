@@ -21,7 +21,15 @@ final class WorkspaceModel {
     private(set) var isResolvingPort = false
     private var stoppingProjects: Set<UUID> = []
     private var restartingServices: Set<ServiceRunKey> = []
+    struct PendingSetup: Identifiable {
+        let id = UUID()
+        let project: ProjectDefinition
+        let missing: [SetupStep]
+        let proceed: @MainActor () async -> Void
+    }
+
     var conflict: LaunchRequest.Conflict?
+    var pendingSetup: PendingSetup?
     var message: String?
     let supervisor = ServiceSupervisor()
     let ports = PortWatch()
@@ -132,7 +140,17 @@ final class WorkspaceModel {
         }
     }
 
-    func start(project: ProjectDefinition, rule: ServiceRule, port: Int? = nil) async {
+    func start(project: ProjectDefinition, rule: ServiceRule, port: Int? = nil, skipSetupCheck: Bool = false) async {
+        if !skipSetupCheck && !project.setup.isEmpty {
+            let checks = await SetupRunner.checkAll(project: project)
+            let missing = checks.filter { !$0.satisfied }.map(\.step)
+            if !missing.isEmpty {
+                pendingSetup = PendingSetup(project: project, missing: missing) { [weak self] in
+                    await self?.start(project: project, rule: rule, port: port, skipSetupCheck: true)
+                }
+                return
+            }
+        }
         await launch(LaunchRequest(project: project, rule: rule, port: port))
     }
 

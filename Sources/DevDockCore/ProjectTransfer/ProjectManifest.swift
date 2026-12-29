@@ -7,21 +7,42 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
     public let name: String
     public let notes: LocalizedNote?
     public let services: [ManifestService]
+    public let setup: [ManifestSetupStep]?
+    public let builds: [ManifestBuildRule]?
 
-    public init(schemaVersion: Int, name: String, notes: LocalizedNote? = nil, services: [ManifestService]) {
+    public init(
+        schemaVersion: Int,
+        name: String,
+        notes: LocalizedNote? = nil,
+        services: [ManifestService],
+        setup: [ManifestSetupStep]? = nil,
+        builds: [ManifestBuildRule]? = nil
+    ) {
         self.schemaVersion = schemaVersion
         self.name = name
         self.notes = notes?.isEmpty == true ? nil : notes
         self.services = services
+        self.setup = setup?.isEmpty == true ? nil : setup
+        self.builds = builds?.isEmpty == true ? nil : builds
     }
 
     public static func decode(_ data: Data) throws -> Self {
         guard data.count <= maximumBytes else { throw ManifestError.fileTooLarge }
         guard let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              Set(fields.keys).isSubset(of: ["schemaVersion", "name", "notes", "services"]),
+              Set(fields.keys).isSubset(of: ["schemaVersion", "name", "notes", "services", "setup", "builds"]),
               let rows = fields["services"] as? [[String: Any]],
-              rows.allSatisfy({ Set($0.keys).isSubset(of: ManifestService.fields) }),
-              let manifest = try? JSONDecoder().decode(Self.self, from: data) else {
+              rows.allSatisfy({ Set($0.keys).isSubset(of: ManifestService.fields) }) else {
+            throw ManifestError.invalidFile
+        }
+        if let setupRows = fields["setup"] as? [[String: Any]],
+           !setupRows.allSatisfy({ Set($0.keys).isSubset(of: ManifestSetupStep.fields) }) {
+            throw ManifestError.invalidFile
+        }
+        if let buildRows = fields["builds"] as? [[String: Any]],
+           !buildRows.allSatisfy({ Set($0.keys).isSubset(of: ManifestBuildRule.fields) }) {
+            throw ManifestError.invalidFile
+        }
+        guard let manifest = try? JSONDecoder().decode(Self.self, from: data) else {
             throw ManifestError.invalidFile
         }
         guard manifest.schemaVersion == 1 else { throw ManifestError.unsupportedVersion }
@@ -34,7 +55,9 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
             schemaVersion: 1,
             name: project.name,
             notes: exportNotes,
-            services: project.services.map(ManifestService.init)
+            services: project.services.map(ManifestService.init),
+            setup: project.setup.isEmpty ? nil : project.setup.map(ManifestSetupStep.init),
+            builds: project.builds.isEmpty ? nil : project.builds.map(ManifestBuildRule.init)
         )
         try manifest.checkExportValues(project)
         let encoder = JSONEncoder()

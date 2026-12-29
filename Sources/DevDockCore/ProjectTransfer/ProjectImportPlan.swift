@@ -45,6 +45,23 @@ public struct ProjectImportPlan: Identifiable, Sendable {
         }
         let localOnly = project.services.filter { !processed.contains($0.id) }
         project.services = ordered + localOnly
+        var importedSetup: [SetupStep] = []
+        for entry in manifest.setup ?? [] {
+            let match = project.setup.first { $0.id == entry.id || $0.name == entry.name }
+            let step = entry.step(existing: match)
+            try entry.validate(step, root: root)
+            importedSetup.append(step)
+        }
+        project.setup = importedSetup
+
+        var importedBuilds: [BuildRule] = []
+        for entry in manifest.builds ?? [] {
+            let match = project.builds.first { $0.id == entry.id || $0.name == entry.name }
+            let build = entry.rule(existing: match)
+            try entry.validate(build, root: root)
+            importedBuilds.append(build)
+        }
+        project.builds = importedBuilds
         self.original = original
         self.project = project
         self.changes = changes

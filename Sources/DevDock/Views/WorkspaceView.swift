@@ -111,6 +111,9 @@ struct WorkspaceView: View {
             ConflictView(model: model)
                 .interactiveDismissDisabled(model.isResolvingPort)
         }
+        .sheet(item: $model.pendingSetup) { pending in
+            SetupPromptSheet(pending: pending, model: model)
+        }
         .confirmationDialog(
             L10n.text("Stop all managed services?"),
             isPresented: Binding(get: { stopProject != nil }, set: { if !$0 { stopProject = nil } }),
@@ -234,6 +237,9 @@ struct WorkspaceView: View {
                 }
                 if project.services.isEmpty {
                     Button(L10n.text("Add Service"), systemImage: "plus") { addService() }
+                }
+                if !project.builds.isEmpty {
+                    ProjectBuildsSection(project: project)
                 }
             }
             .padding(24)

@@ -72,6 +72,8 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
     public var services: [ServiceRule]
     public var tags: [String]
     public var notes: LocalizedNote?
+    public var setup: [SetupStep]
+    public var builds: [BuildRule]
 
     public init(
         id: UUID = UUID(),
@@ -79,7 +81,9 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         rootPath: String,
         services: [ServiceRule] = [],
         tags: [String] = [],
-        notes: LocalizedNote? = nil
+        notes: LocalizedNote? = nil,
+        setup: [SetupStep] = [],
+        builds: [BuildRule] = []
     ) {
         self.id = id
         self.name = name
@@ -87,10 +91,12 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         self.services = services
         self.tags = tags
         self.notes = notes
+        self.setup = setup
+        self.builds = builds
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, rootPath, services, tags, notes
+        case id, name, rootPath, services, tags, notes, setup, builds
     }
 
     public init(from decoder: Decoder) throws {
@@ -102,6 +108,8 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         self.tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
         let decodedNotes = try container.decodeIfPresent(LocalizedNote.self, forKey: .notes)
         self.notes = decodedNotes?.isEmpty == true ? nil : decodedNotes
+        self.setup = try container.decodeIfPresent([SetupStep].self, forKey: .setup) ?? []
+        self.builds = try container.decodeIfPresent([BuildRule].self, forKey: .builds) ?? []
     }
 
     @discardableResult

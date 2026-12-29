@@ -65,6 +65,45 @@ When `devdock.json` changes on disk, DevDock automatically surfaces a **Review &
 
 ---
 
+## Optional `setup` (Idempotent Prerequisites)
+
+Each step runs `check` before launch. Steps that return exit code `0` are skipped; missing steps trigger an **Install & Start** prompt.
+
+```json
+"setup": [
+  {
+    "name": "Python virtual environment",
+    "check": "test -x .venv/bin/python",
+    "install": "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+  },
+  {
+    "name": "Docker / OrbStack",
+    "check": "docker info >/dev/null 2>&1",
+    "openApp": "/Applications/OrbStack.app"
+  }
+]
+```
+
+## Optional `builds` (Versioned Artifacts & Cleanup)
+
+Tracks repo `VERSION` + git commit vs installed `.app`, exports `DEVDOCK_VERSION`, `DEVDOCK_DATE`, `DEVDOCK_SHA`, `DEVDOCK_ARTIFACT_NAME` (`{NAME}-v{VERSION}-{DATE}`), and `DEVDOCK_OUTPUT_DIR`, and offers confirmed pruning beyond `keepLatest`.
+
+```json
+"builds": [
+  {
+    "name": "Release macOS App",
+    "command": "./scripts/install.sh",
+    "outputDir": "dist/builds",
+    "artifactPattern": "{NAME}-v{VERSION}-{DATE}",
+    "installedAppPath": "/Applications/DevDock.app",
+    "versionFile": "VERSION",
+    "keepLatest": 3
+  }
+]
+```
+
+---
+
 ## Universal Templates
 
 ### 1. HTTPS + Infrastructure + Custom Panel Route (e.g. FastAPI / Uvicorn TLS + Docker)
