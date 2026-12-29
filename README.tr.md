@@ -28,3 +28,21 @@ swift run DevDock
 - [Benzer Uygulamalar & Araştırma (`tr/similar-apps.tr.md`)](tr/similar-apps.tr.md) ([English](docs/similar-apps.md))
 - [Mimari](docs/ARCHITECTURE.tr.md) ([English](docs/ARCHITECTURE.md))
 - [Değişiklik Günlüğü](CHANGELOG.md)
+
+## Proje manifesti
+
+**JSON İçe Aktar** ile dosyayı seçin, proje ve servis değişikliklerini inceleyin, ardından **Değişiklikleri Kaydet** ile onaylayın. Dosyanın bulunduğu klasör proje köküdür. Servisler kimlik varsa kimlikle, yoksa tam adla eşleşir. Mevcut sıra ve dosyada yer almayan servisler korunur. İçe aktarma servis başlatmaz.
+
+**JSON Dışa Aktar**, kaydetmeden önce dosyanın tamamını gösterir. Yerel ortam değerleri, env dosyaları, geçici port seçimleri, mutlak proje yolları ve loglar dosyaya girmez. Taşınabilir alanlarda bilinen bir yerel ortam değeri bulunursa dışa aktarma durur. Komuta doğrudan yazılmış kimlik bilgilerini önizlemede kontrol edin.
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "Sample",
+  "services": [
+    { "name": "Web", "command": "npm run dev -- --port {PORT}", "port": 5173 }
+  ]
+}
+```
+
+İsteğe bağlı servis alanları `id` (UUID), `workingDirectory` (proje köküne göre), `port`, `kind` (`service` veya `job`), `injectPort` (varsayılan `true`), `portVariable` (varsayılan `PORT`), `loadEnvironmentFiles` (varsayılan `false`) ve `startupTimeout` (varsayılan 30 saniye). Belirtilmeyen taşınabilir alanlar manifest varsayılanlarını kullanır. Mevcut yerel ayarlar korunur.

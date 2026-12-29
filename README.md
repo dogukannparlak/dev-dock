@@ -28,3 +28,21 @@ swift run DevDock
 - [Similar Apps & Research (`docs/similar-apps.md`)](docs/similar-apps.md) ([Türkçe](tr/similar-apps.tr.md))
 - [Architecture](docs/ARCHITECTURE.md) ([Türkçe](docs/ARCHITECTURE.tr.md))
 - [Changelog](CHANGELOG.md)
+
+## Project manifest
+
+Choose **Import JSON**, review the project and service changes, then select **Save Changes**. The manifest's parent folder is the project root. Services are matched by ID when present, or by exact name when the ID is absent. Existing order and services absent from the file are kept. Import never launches a service.
+
+**Export JSON** shows the exact file before saving. The format omits local environment values, env files, temporary overrides, absolute project paths and logs. Export also blocks known local environment values copied into portable fields. Review command literals for any credentials entered directly.
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "Sample",
+  "services": [
+    { "name": "Web", "command": "npm run dev -- --port {PORT}", "port": 5173 }
+  ]
+}
+```
+
+Optional service fields are `id` (UUID), `workingDirectory` (relative to the project root), `port`, `kind` (`service` or `job`), `injectPort` (default `true`), `portVariable` (default `PORT`), `loadEnvironmentFiles` (default `false`) and `startupTimeout` (default 30 seconds). Omitted portable fields use manifest defaults. Existing local-only settings are preserved.

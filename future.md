@@ -35,6 +35,8 @@ The first release covers manually configured projects and reviewed suggestions f
 
 ## 1. Project & Service Rules
 
+Manual [manifest import and export](README.md#project-manifest) use a scoped preview and explicit save.
+
 ### Multi-service projects
 
 - A project has an ordered list of services. Each service has a display name, command and working directory, defaulting to the project root. A service can be a long-running **server or worker**, or a **one-shot job** such as a migration.

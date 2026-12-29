@@ -5,6 +5,8 @@ struct WorkspaceView: View {
     @Bindable var model: WorkspaceModel
     @State private var selection: UUID?
     @State private var editedRule: ServiceRule?
+    @State private var importPlan: ProjectImportPlan?
+    @State private var exportDraft: ManifestExportView.Draft?
     @State private var stopProject: ProjectDefinition?
 
     var body: some View {
@@ -19,6 +21,7 @@ struct WorkspaceView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 220)
             .toolbar {
                 Button(L10n.text("Add Project"), systemImage: "folder.badge.plus", action: addProject)
+                Button(L10n.text("Import JSON"), systemImage: "square.and.arrow.down", action: importManifest)
             }
         } detail: {
             if let project = model.projects.first(where: { $0.id == selection }) {
@@ -36,6 +39,13 @@ struct WorkspaceView: View {
             }
         }
         .onAppear { if selection == nil { selection = model.projects.first?.id } }
+        .sheet(item: $importPlan) { plan in
+            ManifestImportView(plan: plan) {
+                if model.applyImport(plan) { selection = plan.project.id }
+                importPlan = nil
+            }
+        }
+        .sheet(item: $exportDraft) { ManifestExportView(draft: $0) }
         .sheet(item: $model.conflict) { _ in
             ConflictView(model: model)
                 .interactiveDismissDisabled(model.isResolvingPort)
@@ -99,6 +109,25 @@ struct WorkspaceView: View {
                 .disabled(!project.services.contains { model.snapshot(project: project, rule: $0).state.isActive }
                           && model.stackProjectID != project.id)
             Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
+            Button(L10n.text("Export JSON"), systemImage: "square.and.arrow.up") { exportManifest(project) }
+        }
+    }
+
+    private func importManifest() {
+        do {
+            guard let (manifest, root) = try ManifestFiles.selectImport() else { return }
+            importPlan = try model.previewImport(manifest, root: root)
+        } catch {
+            model.message = ManifestFiles.message(error)
+        }
+    }
+
+    private func exportManifest(_ project: ProjectDefinition) {
+        do {
+            exportDraft = .init(data: try ProjectManifest.export(project),
+                                directory: URL(fileURLWithPath: project.rootPath, isDirectory: true))
+        } catch {
+            model.message = ManifestFiles.message(error)
         }
     }
 

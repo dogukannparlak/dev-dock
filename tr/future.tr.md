@@ -35,6 +35,8 @@ Karşılaştırma, [benzer uygulamalar araştırmasını](similar-apps.tr.md) ve
 
 ## 1. Proje ve Servis Kuralları
 
+Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizleme ve açık onay gerektirir.
+
 ### Çoklu servis kuralı
 
 - Bir proje sıralı servisler içerir. Her servisin görünen adı, komutu ve çalışma dizini vardır. Varsayılan çalışma dizini proje köküdür. Servis, uzun süre çalışan **sunucu veya worker** ya da migration gibi **tek seferlik bir iş** olabilir.

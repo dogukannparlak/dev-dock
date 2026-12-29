@@ -11,12 +11,7 @@ struct LaunchConfiguration {
               !rule.command.utf8.contains(0) else { throw LaunchError.invalidCommand }
         let root = URL(fileURLWithPath: project.rootPath, isDirectory: true)
             .standardizedFileURL.resolvingSymlinksInPath()
-        let directory = root.appendingPathComponent(rule.relativeWorkingDirectory ?? "", isDirectory: true)
-            .standardizedFileURL.resolvingSymlinksInPath()
-        guard directory.pathComponents.starts(with: root.pathComponents),
-              (try? directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
-            throw LaunchError.invalidWorkingDirectory
-        }
+        let directory = try Self.workingDirectory(root: root, relative: rule.relativeWorkingDirectory)
         let requested = override ?? rule.effectivePort
         if let requested {
             guard (1...65535).contains(requested), rule.kind == .service else { throw LaunchError.invalidPort }
@@ -33,5 +28,15 @@ struct LaunchConfiguration {
             root: root, directory: directory, rule: rule, port: requested,
             inherited: ProcessInfo.processInfo.environment
         )
+    }
+
+    static func workingDirectory(root: URL, relative: String?) throws -> URL {
+        let directory = root.appendingPathComponent(relative ?? "", isDirectory: true)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        guard directory.pathComponents.starts(with: root.pathComponents),
+              (try? directory.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
+            throw LaunchError.invalidWorkingDirectory
+        }
+        return directory
     }
 }

@@ -66,6 +66,34 @@ final class WorkspaceModel {
         return save(updated)
     }
 
+    func previewImport(_ manifest: ProjectManifest, root: URL) throws -> ProjectImportPlan {
+        let existing = projects.first { canonicalRoot($0) == root.standardizedFileURL.resolvingSymlinksInPath() }
+        return try ProjectImportPlan(manifest: manifest, root: root, existing: existing)
+    }
+
+    func applyImport(_ plan: ProjectImportPlan) -> Bool {
+        guard plan.hasChanges else { return false }
+        let index = projects.firstIndex { canonicalRoot($0) == canonicalRoot(plan.project) }
+        guard index.map({ projects[$0] }) == plan.original else {
+            message = L10n.text("The project changed. Open the import preview again.")
+            return false
+        }
+        if let original = plan.original,
+           stackProjectID == original.id || plan.changes.contains(where: { change in
+               change.before.map { snapshot(project: original, rule: $0).state.isActive } == true
+           }) {
+            message = L10n.text("Stop the affected services and stack before importing.")
+            return false
+        }
+        var updated = projects
+        if let index { updated[index] = plan.project } else { updated.append(plan.project) }
+        return save(updated)
+    }
+
+    private func canonicalRoot(_ project: ProjectDefinition) -> URL {
+        URL(fileURLWithPath: project.rootPath, isDirectory: true).standardizedFileURL.resolvingSymlinksInPath()
+    }
+
     func refreshSnapshots() async {
         snapshots = await supervisor.refresh()
     }
