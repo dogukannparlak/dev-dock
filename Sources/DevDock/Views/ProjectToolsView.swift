@@ -175,14 +175,28 @@ private struct BuildRuleCard: View {
                     }
                 }
                 if !info.artifacts.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 6) {
                         ForEach(info.artifacts.prefix(5)) { artifact in
-                            HStack {
+                            HStack(spacing: 8) {
                                 Text(artifact.name).font(.caption.monospaced()).lineLimit(1)
                                 Spacer()
                                 Text(artifact.bytes.formatted(.byteCount(style: .file)))
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(.secondary)
+                                Button(L10n.text("Open")) {
+                                    NSWorkspace.shared.open(artifact.url)
+                                }
+                                .controlSize(.small)
+                                if artifact.url.pathExtension == "app", let targetPath = rule.installedAppPath {
+                                    Button(L10n.text("Install")) {
+                                        installArtifact(artifact.url, to: targetPath, openAfter: false)
+                                    }
+                                    .controlSize(.small)
+                                    Button(L10n.text("Install & Open")) {
+                                        installArtifact(artifact.url, to: targetPath, openAfter: true)
+                                    }
+                                    .controlSize(.small)
+                                }
                             }
                         }
                     }
@@ -253,6 +267,23 @@ private struct BuildRuleCard: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+        }
+    }
+
+    private func installArtifact(_ source: URL, to targetPath: String, openAfter: Bool) {
+        let destination = URL(fileURLWithPath: targetPath)
+        do {
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: source, to: destination)
+            output = "\(L10n.text("Installed")): \(destination.path)"
+            status = BuildManager.status(for: rule, project: project)
+            if openAfter {
+                NSWorkspace.shared.open(destination)
+            }
+        } catch {
+            output = error.localizedDescription
         }
     }
 

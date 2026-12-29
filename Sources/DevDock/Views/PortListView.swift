@@ -16,6 +16,19 @@ struct PortListView: View {
         query.split(separator: " ").map(String.init)
     }
 
+    private func managedBrowserURL(for listener: PortListener) -> URL? {
+        for project in model.projects {
+            for rule in project.services {
+                let snapshot = model.snapshot(project: project, rule: rule)
+                if snapshot.listeners.contains(where: { $0.pid == listener.pid && $0.port == listener.port }),
+                   let url = rule.browserURL(for: snapshot) {
+                    return url
+                }
+            }
+        }
+        return nil
+    }
+
     private func matches(listener: PortListener, inventory: ListenerInventory) -> Bool {
         guard !searchTerms.isEmpty else { return true }
         let reading = inventory.processes[listener.pid]
@@ -70,12 +83,20 @@ struct PortListView: View {
                                             .font(.body.monospaced())
                                         Spacer()
                                         let reading = inventory.processes[listener.pid]
-                                        if let url = listener.probableWebURL(reading: reading) {
+                                        if let url = managedBrowserURL(for: listener)
+                                            ?? listener.probableWebURL(reading: reading) {
                                             Link(destination: url) {
                                                 Label(L10n.text("Open in Browser"), systemImage: "globe")
                                                     .labelStyle(.iconOnly)
                                             }
                                             .help(L10n.text("Open in Browser"))
+                                        }
+                                        if let appURL = listener.appBundleURL() {
+                                            Button(L10n.text("Open App"), systemImage: "macwindow") {
+                                                NSWorkspace.shared.open(appURL)
+                                            }
+                                            .labelStyle(.iconOnly)
+                                            .help("\(L10n.text("Open App")): \(appURL.lastPathComponent)")
                                         }
                                         FreePortButton(model: model, port: listener.port)
                                     }

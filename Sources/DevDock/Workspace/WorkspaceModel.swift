@@ -34,6 +34,7 @@ final class WorkspaceModel {
     let supervisor = ServiceSupervisor()
     let ports = PortWatch()
     let discovery = DiscoverySession()
+    let updater = UpdateController()
     private let store = WorkspaceStore()
     private var loaded = false
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
@@ -380,5 +381,41 @@ extension WorkspaceModel {
                   other.services.contains(where: { $0.effectivePort == port }) else { return nil }
             return other.name
         }
+    }
+
+    func sharedPortSummary(for project: ProjectDefinition) -> [(port: Int, others: [String])] {
+        var result: [(Int, [String])] = []
+        var seen = Set<Int>()
+        for rule in project.services {
+            guard let port = rule.effectivePort, seen.insert(port).inserted else { continue }
+            let others = projectsSharingPort(port, excluding: project.id)
+            if !others.isEmpty { result.append((port, others)) }
+        }
+        return result
+    }
+
+    @discardableResult
+    func assignNextFreePort(projectID: UUID, serviceID: UUID) async -> Int? {
+        guard let pIndex = projects.firstIndex(where: { $0.id == projectID }),
+              let sIndex = projects[pIndex].services.firstIndex(where: { $0.id == serviceID }),
+              let currentPort = projects[pIndex].services[sIndex].effectivePort else { return nil }
+        let usedDefaults = Set(projects.flatMap { $0.services.compactMap(\.effectivePort) })
+        var candidate = currentPort
+        while candidate < 65535 {
+            guard let free = try? await supervisor.nextFreePort(after: candidate) else { break }
+            if !usedDefaults.contains(free) {
+                var updated = projects
+                updated[pIndex].services[sIndex].defaultPort = free
+                updated[pIndex].services[sIndex].portOverride = nil
+                if save(updated) {
+                    message = "\(updated[pIndex].services[sIndex].name): :\(currentPort) → :\(free)"
+                    return free
+                }
+                return nil
+            }
+            candidate = free
+        }
+        message = L10n.error(LaunchError.noFreePort)
+        return nil
     }
 }

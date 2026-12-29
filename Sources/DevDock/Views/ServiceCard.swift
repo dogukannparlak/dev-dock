@@ -12,6 +12,8 @@ struct ServiceCard: View {
     @State private var port = ""
     @State private var showsLog = false
     @State private var confirmDelete = false
+    @State private var showSharedPorts = false
+    @State private var assigningPort = false
 
     private var snapshot: ServiceSnapshot { model.snapshot(project: project, rule: rule) }
     private var displayedPort: Int? {
@@ -53,13 +55,43 @@ struct ServiceCard: View {
                                 .foregroundStyle(.secondary)
                         }
                         if !sharedWith.isEmpty {
-                            Text(verbatim: "\(L10n.text("Shared port")) (\(sharedWith.count))")
-                                .font(.caption2)
-                                .foregroundStyle(.orange)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(.orange.opacity(0.14), in: Capsule())
-                                .help(sharedWith.joined(separator: ", "))
+                            Button {
+                                showSharedPorts.toggle()
+                            } label: {
+                                Text(verbatim: "\(L10n.text("Shared port")) (\(sharedWith.count))")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.orange.opacity(0.14), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .help(sharedWith.joined(separator: ", "))
+                            .popover(isPresented: $showSharedPorts) {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text(verbatim: ":\(displayedPort) · \(L10n.text("Shared with"))")
+                                        .font(.headline)
+                                    ForEach(sharedWith, id: \.self) { name in
+                                        Label(name, systemImage: "folder").font(.callout)
+                                    }
+                                    if !snapshot.state.isActive {
+                                        Divider()
+                                        Button(L10n.text(assigningPort ? "Searching..." : "Assign Free Port")) {
+                                            assigningPort = true
+                                            Task {
+                                                _ = await model.assignNextFreePort(
+                                                    projectID: project.id, serviceID: rule.id
+                                                )
+                                                assigningPort = false
+                                                showSharedPorts = false
+                                            }
+                                        }
+                                        .disabled(assigningPort)
+                                    }
+                                }
+                                .padding(14)
+                                .frame(minWidth: 220)
+                            }
                         }
                     }
                 }

@@ -17,15 +17,26 @@ struct ProjectActions: View {
         }
     }
 
+    private var editorName: String {
+        URL(fileURLWithPath: editor).deletingPathExtension().lastPathComponent
+    }
+
+    private var editorIcon: NSImage {
+        let icon = NSWorkspace.shared.icon(forFile: editor)
+        icon.size = NSSize(width: 15, height: 15)
+        return icon
+    }
+
     var body: some View {
         HStack {
-            Button(L10n.text("Favorite"), systemImage: favorite ? "star.fill" : "star") {
+            Button(L10n.text("Favorite"), systemImage: favorite ? "pin.fill" : "pin") {
                 if favorite {
                     model.favorites.remove(project.id.uuidString)
                 } else {
                     model.favorites.insert(project.id.uuidString)
                 }
             }
+            .help(L10n.text(favorite ? "Unpin project" : "Pin project to top"))
             if webTargets.count == 1, let target = webTargets.first {
                 Link(destination: target.url) {
                     Label(L10n.text("Open"), systemImage: "globe")
@@ -41,18 +52,34 @@ struct ProjectActions: View {
                 }
             }
             Button("Finder", systemImage: "folder") { NSWorkspace.shared.open(root) }
-            Button(L10n.text("Editor"), systemImage: "chevron.left.forwardslash.chevron.right") {
+                .help(L10n.text("Open in Finder"))
+            Menu {
+                Button("\(L10n.text("Open with")) \(editorName)") {
+                    if FileManager.default.fileExists(atPath: editor) {
+                        openEditor()
+                    } else {
+                        chooseEditor(openAfter: true)
+                    }
+                }
+                Divider()
+                Button(L10n.text("Choose App...")) {
+                    chooseEditor(openAfter: false)
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(nsImage: editorIcon)
+                        .resizable()
+                        .frame(width: 15, height: 15)
+                    Text(L10n.text("Open With"))
+                }
+            } primaryAction: {
                 if FileManager.default.fileExists(atPath: editor) {
                     openEditor()
                 } else {
                     chooseEditor(openAfter: true)
                 }
             }
-            Button(L10n.text("Choose Editor"), systemImage: "ellipsis.circle") {
-                chooseEditor(openAfter: false)
-            }
-            .labelStyle(.iconOnly)
-            .help(L10n.text("Choose Editor"))
+            .help("\(L10n.text("Open With")): \(editorName)")
             CopyButton(title: L10n.text("Copy Path"), value: project.rootPath)
         }
     }

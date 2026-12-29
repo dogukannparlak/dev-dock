@@ -117,7 +117,9 @@ public enum WebInterfaceHeuristic {
 
     private static let nonWebCommands: [String] = [
         "postgres", "mysqld", "mariadbd", "redis-server", "valkey-server",
-        "mongod", "memcached", "rabbitmq", "kafka", "nats-server", "etcd"
+        "mongod", "memcached", "rabbitmq", "kafka", "nats-server", "etcd",
+        "controlcenter", "rapportd", "sharingd", "airplayxpchelper",
+        "mdnsresponder", "launchd", "airportd", "identityservicesd"
     ]
 
     private static let webCommands: Set<String> = [
@@ -153,5 +155,12 @@ public enum WebInterfaceHeuristic {
 extension PortListener {
     public func probableWebURL(reading: ProcessReading? = nil) -> URL? {
         WebInterfaceHeuristic.probableWebURL(port: port, command: command, framework: reading?.framework)
+    }
+
+    public func appBundleURL() -> URL? {
+        guard let path = executablePath, let range = path.range(of: ".app/") else { return nil }
+        let bundlePath = String(path[..<range.upperBound].dropLast())
+        guard bundlePath.hasPrefix("/Applications/") || bundlePath.contains("/Applications/") else { return nil }
+        return URL(fileURLWithPath: bundlePath)
     }
 }

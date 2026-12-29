@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let model: WorkspaceModel
-    @State private var updater = UpdateController()
 
     var body: some View {
         TabView {
@@ -13,11 +12,11 @@ struct SettingsView: View {
                 .tabItem { Label(L10n.text("General"), systemImage: "gearshape") }
             ScanRootsSettingsTab(session: model.discovery)
                 .tabItem { Label(L10n.text("Scan roots"), systemImage: "folder.badge.gearshape") }
-            UpdatesSettingsTab(model: model, updater: updater)
+            UpdatesSettingsTab(model: model, updater: model.updater)
                 .tabItem { Label(L10n.text("Updates"), systemImage: "arrow.triangle.2.circlepath") }
         }
         .padding(18)
-        .frame(width: 520, height: 340)
+        .frame(width: 520, height: 380)
     }
 }
 
@@ -26,6 +25,7 @@ private struct GeneralSettingsTab: View {
     @AppStorage(L10n.preferenceKey) private var appLanguage = AppLanguage.system.rawValue
     @AppStorage("editor") private var editor = "/Applications/Visual Studio Code.app"
     @AppStorage("autoSelectNextFreePort") private var autoSelectNextFreePort = false
+    @AppStorage("showSharedPortBadge") private var showSharedPortBadge = true
 
     private var editorName: String {
         URL(fileURLWithPath: editor).deletingPathExtension().lastPathComponent
@@ -68,6 +68,10 @@ private struct GeneralSettingsTab: View {
                 Toggle(
                     L10n.text("Automatically pick next free port when occupied (+1)"),
                     isOn: $autoSelectNextFreePort
+                )
+                Toggle(
+                    L10n.text("Show shared port indicator in sidebar"),
+                    isOn: $showSharedPortBadge
                 )
             }
         }
@@ -144,10 +148,12 @@ private struct ScanRootsSettingsTab: View {
 private struct UpdatesSettingsTab: View {
     let model: WorkspaceModel
     let updater: UpdateController
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @State private var confirmInstall = false
 
     var body: some View {
         Form {
+            Toggle(L10n.text("Automatically check for updates on launch"), isOn: $autoCheckUpdates)
             LabeledContent(L10n.text("Current version")) {
                 Text(updater.currentVersionText).monospacedDigit()
             }

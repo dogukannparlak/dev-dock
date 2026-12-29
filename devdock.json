@@ -14,8 +14,8 @@
   ],
   "builds": [
     {
-      "name": "Release macOS App",
-      "command": "./scripts/install.sh",
+      "name": "Local Test Build",
+      "command": "./scripts/build-local.sh",
       "outputDir": "dist/builds",
       "artifactPattern": "{NAME}-v{VERSION}-{DATE}",
       "installedAppPath": "/Applications/DevDock.app",

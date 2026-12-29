@@ -188,4 +188,9 @@ func webInterfaceHeuristicFiltersNonWebPorts() {
 
     httpsSnapshot.detectedScheme = .tcp
     #expect(tlsServer.browserURL(for: httpsSnapshot) == nil)
+
+    let controlCenter = PortListener(
+        pid: 658, command: "ControlCenter", address: "0.0.0.0:5000", port: 5000, identity: nil
+    )
+    #expect(controlCenter.probableWebURL() == nil)
 }

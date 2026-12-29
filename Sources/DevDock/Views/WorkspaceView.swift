@@ -4,7 +4,11 @@ import SwiftUI
 
 struct WorkspaceView: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @Bindable var model: WorkspaceModel
+    @AppStorage("sidebarSort") private var sidebarSort = "name"
+    @AppStorage("showSharedPortBadge") private var showSharedPortBadge = true
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @State private var selection: UUID?
     @State private var editedRule: ServiceRule?
     @State private var discovery: DiscoveryRequest?
@@ -19,20 +23,49 @@ struct WorkspaceView: View {
 
     private var filteredProjects: [ProjectDefinition] {
         let terms = sidebarQuery.split(separator: " ").map(String.init)
-        guard !terms.isEmpty else { return model.projects }
-        return model.projects.filter { project in
-            let fields = [project.name] + project.services.map(\.name)
-            return terms.allSatisfy { term in
-                fields.contains { $0.localizedStandardContains(term) }
+        let matching: [ProjectDefinition]
+        if terms.isEmpty {
+            matching = model.projects
+        } else {
+            matching = model.projects.filter { project in
+                let fields = [project.name] + project.services.map(\.name)
+                return terms.allSatisfy { term in
+                    fields.contains { $0.localizedStandardContains(term) }
+                }
             }
         }
+        return matching.sorted { lhs, rhs in
+            let lhsPin = model.favorites.contains(lhs.id.uuidString)
+            let rhsPin = model.favorites.contains(rhs.id.uuidString)
+            if lhsPin != rhsPin { return lhsPin }
+            switch sidebarSort {
+            case "running":
+                let lRun = model.hasActiveServices(projectID: lhs.id)
+                let rRun = model.hasActiveServices(projectID: rhs.id)
+                if lRun != rRun { return lRun }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            case "custom":
+                return false
+            default:
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
+        }
+    }
+
+    private var hasAvailableUpdate: Bool {
+        if case .available = model.updater.status { return true }
+        return false
     }
 
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
                 ForEach(filteredProjects) { project in
-                    ProjectSidebarRow(project: project, model: model)
+                    ProjectSidebarRow(
+                        project: project,
+                        model: model,
+                        showSharedPortBadge: showSharedPortBadge
+                    )
                         .tag(project.id)
                         .contextMenu {
                             Button(L10n.text("Rename Project"), systemImage: "pencil") {
@@ -50,14 +83,34 @@ struct WorkspaceView: View {
             .navigationSplitViewColumnWidth(min: 170, ideal: 220)
             .toolbar {
                 Button(L10n.text("Ports"), systemImage: "network") { model.showPorts = true }
+                    .help(L10n.text("Ports"))
                 Button(L10n.text("Actions"), systemImage: "magnifyingglass") { model.showPalette = true }
                     .keyboardShortcut("k")
+                    .help("\(L10n.text("Actions")) (⌘K)")
+                Menu {
+                    Picker(L10n.text("Sort"), selection: $sidebarSort) {
+                        Text(L10n.text("Name (A–Z)")).tag("name")
+                        Text(L10n.text("Running first")).tag("running")
+                        Text(L10n.text("Saved order")).tag("custom")
+                    }
+                } label: {
+                    Label(L10n.text("Sort"), systemImage: "arrow.up.arrow.down")
+                }
+                .help(L10n.text("Sort"))
                 Menu(L10n.text("Add"), systemImage: "plus") {
                     Button(L10n.text("Add Project"), systemImage: "folder.badge.plus", action: addProject)
                     Button(L10n.text("Scan Workspace"), systemImage: "doc.text.magnifyingglass") {
                         discovery = DiscoveryRequest(folder: nil)
                     }
                     Button(L10n.text("Import JSON"), systemImage: "square.and.arrow.down", action: importManifest)
+                }
+                .help(L10n.text("Add"))
+                if hasAvailableUpdate {
+                    Button(L10n.text("Update available"), systemImage: "arrow.down.circle.fill") {
+                        openSettings()
+                    }
+                    .foregroundStyle(.blue)
+                    .help(L10n.text("Update available"))
                 }
             }
         } detail: {
@@ -85,11 +138,14 @@ struct WorkspaceView: View {
         .sheet(isPresented: $model.showPorts) { PortListView(model: model) }
         .sheet(isPresented: $model.showPalette) { CommandPalette(model: model) }
         .onAppear {
-            if selection == nil { selection = model.projects.first?.id }
+            if selection == nil { selection = filteredProjects.first?.id }
             model.shortcut.open = { [openWindow, weak workspace = model] in
                 openWindow(id: "workspace")
                 NSApp.activate(ignoringOtherApps: true)
                 workspace?.showPorts = true
+            }
+            if autoCheckUpdates, model.updater.status == .idle {
+                Task { await model.updater.checkForUpdates() }
             }
         }
         .sheet(item: $discovery) { request in
@@ -251,15 +307,22 @@ struct WorkspaceView: View {
         .toolbar {
             if model.stackProjectID == project.id {
                 Button(L10n.text("Cancel Startup")) { model.cancelStack() }
+                    .help(L10n.text("Cancel Startup"))
             } else {
                 Button(L10n.text("Start All"), systemImage: "play.circle") { model.startStack(project: project) }
+                    .labelStyle(.titleAndIcon)
+                    .help(L10n.text("Start All"))
                     .disabled(project.services.isEmpty || model.stackProjectID != nil || model.conflict != nil
                               || !model.canStart(projectID: project.id))
             }
             Button(L10n.text("Stop All"), systemImage: "stop.circle") { stopProject = project }
+                .labelStyle(.titleAndIcon)
+                .help(L10n.text("Stop All"))
                 .disabled(!project.services.contains { model.snapshot(project: project, rule: $0).state.isActive }
                           && model.stackProjectID != project.id)
             Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
+                .labelStyle(.titleAndIcon)
+                .help(L10n.text("Add Service"))
             Menu(L10n.text("Project Manifest"), systemImage: "doc.text") {
                 Button(L10n.text("Edit devdock.json"), systemImage: "pencil.and.outline") {
                     openProjectManifest(project)
@@ -277,6 +340,7 @@ struct WorkspaceView: View {
                     removeTarget = project
                 }
             }
+            .help(L10n.text("Project Manifest"))
         }
     }
 
@@ -403,6 +467,7 @@ private struct ManifestDriftBanner: View {
 private struct ProjectSidebarRow: View {
     let project: ProjectDefinition
     let model: WorkspaceModel
+    let showSharedPortBadge: Bool
 
     private var activeCount: Int {
         project.services.filter {
@@ -422,15 +487,28 @@ private struct ProjectSidebarRow: View {
         model.favorites.contains(project.id.uuidString)
     }
 
+    private var sharedSummary: [(port: Int, others: [String])] {
+        showSharedPortBadge ? model.sharedPortSummary(for: project) : []
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             Label(project.name, systemImage: "folder")
                 .lineLimit(1)
             Spacer(minLength: 4)
+            if !sharedSummary.isEmpty {
+                let tooltip = sharedSummary.map { ":\($0.port) (\($0.others.joined(separator: ", ")))" }
+                    .joined(separator: " · ")
+                Image(systemName: "arrow.triangle.branch")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .help("\(L10n.text("Shared port")): \(tooltip)")
+            }
             if isFavorite {
-                Image(systemName: "star.fill")
+                Image(systemName: "pin.fill")
                     .font(.caption2)
                     .foregroundStyle(.yellow)
+                    .help(L10n.text("Pinned to top"))
             }
             if hasFailure {
                 Circle()
