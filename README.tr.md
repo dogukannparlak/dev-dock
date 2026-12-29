@@ -6,13 +6,22 @@ Yerel geliştirme projelerinin çalıştırma kurallarını tek yerden tanımlam
 
 ## Durum
 
-İlk MVP diliminde elle proje ve servis tanımlama, başlatma/durdurma/yeniden başlatma, sıralı yığın, TCP çakışması çözümü, isteğe bağlı `.env` yükleme ve maskeli konsol çıktısı var. Ana pencere ve menü çubuğu aynı servis durumunu kullanır.
+DevDock’ta elle proje ve servis tanımlama, başlatma/durdurma/yeniden başlatma, sıralı yığın, TCP çakışması çözümü, isteğe bağlı `.env` yükleme ve maskeli konsol çıktısı var. Ana pencere ve menü çubuğu aynı servis durumunu kullanır.
 
 1. `swift run DevDock` ile açıp **Proje Ekle** üzerinden yerel klasörü seçin.
 2. **Servis Ekle** ile komut girin. Sunucu için varsayılan ve tek çalıştırmalık TCP portu seçilebilir. Worker ve tek seferlik işler portsuz çalışabilir.
 3. Proje ve servis dosyalarını dahil etmek için **.env ve .env.local dosyalarını yükle** seçeneğini açın. **Ortamı Önizle** kaynakları maskeli değerlerle gösterir.
 
-Komutlar etkileşimsiz zsh’da DevDock’un ortamını devralır. Özel `PATH` için servisin gizli olmayan ortam ayarları kullanılabilir. Proje kuralları Application Support altında saklanır. Otomatik içe aktarma önerileri, ayrı harici dinleyici panosu ve renkli ANSI/etkileşimli terminal çıktısı sonraki uygulama işleridir.
+Komutlar zsh’da DevDock’un ortamını devralır. Özel `PATH` için servisin gizli olmayan ortam ayarları kullanılabilir. Proje kuralları Application Support altında saklanır.
+
+## Çalışma alanı
+
+1. **Çalışma Alanını Tara**, `~/Documents/Projects` ve ek köklerin doğrudan alt klasörlerini inceler. Node, Python, Swift ve Compose önerileri kayıttan önce düzenlenebilir. Tarayıcı sabit hedef adlarını ve açık port eşlemelerini okur. Manifestleri çalıştırmaz. İçe aktarma servis başlatmaz.
+2. **⌘K** ile proje ve servis işlemleri aranabilir. Genel port kısayolu buradan seçilir ve başlangıçta kapalıdır. Yıldızlı ve etkin projeler menü çubuğunda üstte görünür. Düzenleyici yanındaki üç nokta uygulama seçimini açar.
+3. **Portlar** yönetilen ve harici dinleyicileri ayırır. Sabitlenen portlar menüde görünür. Durdurma için onay ve güncel sahiplik kontrolü gerekir. Dizin, çalışma ortamı ve başlatıcı yalnız saptanabildiğinde gösterilir.
+4. En fazla üç konsol sabitlenebilir. Arama, ERROR/WARN filtreleri, zaman damgası, otomatik kaydırma ve temel ANSI metin renkleri desteklenir. İsteğe bağlı PTY satır girdisi (satır sonuyla 1024 bayt) ve Ctrl+C kabul eder.
+
+Ek manifest alanları `browserTemplate` (HTTP/S, ör. `http://localhost:{PORT}/docs`), `readinessLog` (maskelenmiş çıktıda aranacak sabit metin), `readinessPath` (ör. `/health`) ve `interactive` (varsayılan false) isteğe bağlıdır. Adresteki port için çalışan servisin doğrulanmış dinleyicisi gerekir. HTTP kontrolü bu portta 127.0.0.1 adresine GET gönderir, 2xx yanıt bekler ve yönlendirme izlemez. Yığındaki sonraki adım tüm koşullar sağlanınca başlar. Taşınabilir alanlara gizli değer yazılmamalıdır.
 
 ## Derleme ve Test
 

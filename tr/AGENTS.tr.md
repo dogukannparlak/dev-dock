@@ -12,12 +12,13 @@ DevDock, yerel geliştirme projelerinin çalıştırma kurallarını tek yerden 
 - `docs/` — Mimari ve teknik belgeler (`ARCHITECTURE.md`, `ARCHITECTURE.tr.md`)
 - `tr/` — Türkçe eşler (`tr/future.tr.md`, `tr/AGENTS.tr.md`); kökte ayrıca `README.tr.md` bulunur
 - `Sources/` — `DevDockCore/` altında Swift 6 çalışma modülleri, `DevDock/` altında çalışma alanı ve SwiftUI
+- `Sources/DevDockPTY/` — Etkileşimli terminal için C köprüsü. Fork ve exec arasındaki alt süreç hazırlığı C içinde kalır.
 - `Tests/` — Swift Testing hedefi ve gerçek süreç entegrasyon testleri (`DevDockCoreTests/`)
 - `Package.swift`, `VERSION` — Swift Package tanımı ve tek sürüm kaynağı
 
 ## Proje aşaması ve komutlar
 
-- **Mevcut aşama:** Doğukan 2026-12-29 tarihinde MVP uygulamasını onayladı. [Özellik planını](future.tr.md) izle. İlk dilimin kapsamı servis yaşam döngüsü, TCP çakışmaları ve ortam çözümlemesidir.
+- **Mevcut aşama:** Doğukan 2026-12-29 tarihinde MVP uygulamasını onayladı. [Özellik planını](future.tr.md) izle. Menü, çalışma alanı ve sabit port listesinin ortak sahiplik denetimlerini koru.
 - Çalışma zamanı / araçlar: macOS 15+ (macOS 26+ üzerinde Liquid Glass), Swift 6 (`Package.swift`)
 - Derleme: `swift build`
 - Çalıştırma: `swift run DevDock`

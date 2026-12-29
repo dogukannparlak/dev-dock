@@ -7,6 +7,15 @@ import Observation
 final class WorkspaceModel {
     private(set) var projects: [ProjectDefinition] = []
     private(set) var snapshots: [ServiceRunKey: ServiceSnapshot] = [:]
+    var showPorts = false
+    let shortcut = PortShortcut.shared
+    var showPalette = false
+    var selectedProject: UUID?
+    var favorites = Set(UserDefaults.standard.stringArray(forKey: "favorites") ?? []) {
+        didSet { UserDefaults.standard.set(Array(favorites), forKey: "favorites") }
+    }
+
+    var pinnedConsoles: [ServiceRunKey] = []
     var stackProjectID: UUID?
     private(set) var isQuitting = false
     private(set) var isResolvingPort = false
@@ -15,6 +24,7 @@ final class WorkspaceModel {
     var conflict: LaunchRequest.Conflict?
     var message: String?
     let supervisor = ServiceSupervisor()
+    let ports = PortWatch()
     private let store = WorkspaceStore()
     private var loaded = false
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
@@ -30,7 +40,11 @@ final class WorkspaceModel {
         }
         monitorTask = Task { [weak self, supervisor] in
             while !Task.isCancelled {
-                let next = await supervisor.refresh()
+                let scan = self?.ports.shouldScan(snapshots: self?.snapshots ?? [:]) == true
+                let next = await supervisor.refresh(scanPorts: scan)
+                if let self, ports.needsInventory {
+                    await ports.refresh(supervisor, projects: projects)
+                }
                 guard self != nil else { return }
                 if self?.snapshots != next { self?.snapshots = next }
                 try? await Task.sleep(for: .milliseconds(350))
@@ -42,17 +56,18 @@ final class WorkspaceModel {
         snapshots[key(project: project, rule: rule)] ?? ServiceSnapshot()
     }
 
-    func addProject() -> UUID? {
-        guard loaded else { return nil }
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let directory = panel.url else { return nil }
-        let root = directory.standardizedFileURL.resolvingSymlinksInPath()
-        if let existing = projects.first(where: { $0.rootPath == root.path }) { return existing.id }
-        let project = ProjectDefinition(name: root.lastPathComponent, rootPath: root.path)
-        return save(projects + [project]) ? project.id : nil
+    func saveDiscoveries(_ candidates: [ProjectDefinition]) -> Bool {
+        guard !candidates.isEmpty else { return false }
+        var known = Set(projects.map { canonicalRoot($0).path })
+        for project in candidates {
+            let root = canonicalRoot(project)
+            guard root.path == project.rootPath, known.insert(root.path).inserted,
+                  (try? root.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
+                message = L10n.text("The project changed. Open the import preview again.")
+                return false
+            }
+        }
+        return save(projects + candidates)
     }
 
     func saveRule(_ rule: ServiceRule, projectID: UUID) -> Bool {
@@ -106,6 +121,9 @@ final class WorkspaceModel {
         do {
             try store.save(updated)
             projects = updated
+            pinnedConsoles.removeAll { key in
+                !updated.contains { $0.id == key.projectID && $0.services.contains { $0.id == key.serviceID } }
+            }
             return true
         } catch {
             message = L10n.text("Projects could not be saved.")

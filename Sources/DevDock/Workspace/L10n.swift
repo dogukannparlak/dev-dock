@@ -28,6 +28,7 @@ enum L10n {
 
     private static func configurationError(_ error: LaunchError) -> String? {
         switch error {
+        case .invalidChecks: return text("Check the browser URL, HTTP path and log condition.")
         case .invalidCommand: return text("Enter a valid command.")
         case .invalidWorkingDirectory: return text("Choose a working directory inside the project.")
         case .invalidPort: return text("Use a TCP port from 1 to 65535 for a long-running service.")

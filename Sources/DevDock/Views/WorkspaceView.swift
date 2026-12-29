@@ -3,9 +3,11 @@ import DevDockCore
 import SwiftUI
 
 struct WorkspaceView: View {
+    @Environment(\.openWindow) private var openWindow
     @Bindable var model: WorkspaceModel
     @State private var selection: UUID?
     @State private var editedRule: ServiceRule?
+    @State private var discovery: DiscoveryRequest?
     @State private var importPlan: ProjectImportPlan?
     @State private var exportDraft: ManifestExportView.Draft?
     @State private var stopProject: ProjectDefinition?
@@ -21,7 +23,13 @@ struct WorkspaceView: View {
             .navigationTitle(L10n.text("Projects"))
             .navigationSplitViewColumnWidth(min: 170, ideal: 220)
             .toolbar {
+                Button(L10n.text("Ports"), systemImage: "network") { model.showPorts = true }
+                Button(L10n.text("Actions"), systemImage: "magnifyingglass") { model.showPalette = true }
+                    .keyboardShortcut("k")
                 Button(L10n.text("Add Project"), systemImage: "folder.badge.plus", action: addProject)
+                Button(L10n.text("Scan Workspace"), systemImage: "doc.text.magnifyingglass") {
+                    discovery = DiscoveryRequest(folder: nil)
+                }
                 Button(L10n.text("Import JSON"), systemImage: "square.and.arrow.down", action: importManifest)
             }
         } detail: {
@@ -39,7 +47,27 @@ struct WorkspaceView: View {
                 }
             }
         }
-        .onAppear { if selection == nil { selection = model.projects.first?.id } }
+        .onChange(of: model.selectedProject) { _, project in
+            if let project { selection = project }
+            model.selectedProject = nil
+        }
+        .sheet(isPresented: $model.showPorts) { PortListView(model: model) }
+        .sheet(isPresented: $model.showPalette) { CommandPalette(model: model) }
+        .onAppear {
+            if selection == nil { selection = model.projects.first?.id }
+            model.shortcut.open = { [openWindow, weak workspace = model] in
+                openWindow(id: "workspace")
+                NSApp.activate(ignoringOtherApps: true)
+                workspace?.showPorts = true
+            }
+        }
+        .sheet(item: $discovery) { request in
+            DiscoveryView(folder: request.folder, tracked: model.projects.map(\.rootPath)) { projects in
+                if model.saveDiscoveries(projects) { selection = projects.first?.id }
+                discovery = nil
+            }
+        }
+        .safeAreaInset(edge: .bottom) { ConsolePins(model: model) }
         .sheet(item: $importPlan) { plan in
             ManifestImportView(plan: plan) {
                 if model.applyImport(plan) { selection = plan.project.id }
@@ -77,12 +105,20 @@ struct WorkspaceView: View {
     }
 
     private func addProject() {
-        if let id = model.addProject() { selection = id }
+        guard let root = DiscoveryRequest.chooseFolder() else { return }
+        if let existing = model.projects.first(where: {
+            URL(fileURLWithPath: $0.rootPath).standardizedFileURL.resolvingSymlinksInPath().path == root.path
+        }) {
+            selection = existing.id
+        } else {
+            discovery = DiscoveryRequest(folder: root)
+        }
     }
 
     private func projectDetail(_ project: ProjectDefinition) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                ProjectActions(project: project, model: model)
                 Text(project.rootPath)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)

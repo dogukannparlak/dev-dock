@@ -50,6 +50,10 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
     public var kind: Kind
     public var injectPort: Bool
     public var loadEnvironmentFiles: Bool
+    public var browserTemplate: String?
+    public var readinessPath: String?
+    public var readinessLog: String?
+    public var interactive: Bool
     public var startupTimeout: Int
 
     public enum Kind: String, Codable, CaseIterable, Sendable {
@@ -74,7 +78,11 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         kind: Kind = .service,
         injectPort: Bool = true,
         loadEnvironmentFiles: Bool = false,
-        startupTimeout: Int = 30
+        startupTimeout: Int = 30,
+        browserTemplate: String? = nil,
+        readinessPath: String? = nil,
+        readinessLog: String? = nil,
+        interactive: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -89,6 +97,10 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         self.injectPort = injectPort
         self.loadEnvironmentFiles = loadEnvironmentFiles
         self.startupTimeout = startupTimeout
+        self.browserTemplate = browserTemplate
+        self.readinessPath = readinessPath
+        self.readinessLog = readinessLog
+        self.interactive = interactive
     }
 
     /// Kullanılacak etkin port: özel port varsa onu, yoksa varsayılan portu döner.
@@ -105,6 +117,7 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, name, command, relativeWorkingDirectory
         case defaultPort, portOverride, portEnvVar, environment, autoOpenURL
+        case browserTemplate, readinessPath, readinessLog, interactive
         case kind, injectPort, loadEnvironmentFiles, startupTimeout
     }
 
@@ -122,6 +135,10 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         self.kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .service
         self.injectPort = try container.decodeIfPresent(Bool.self, forKey: .injectPort) ?? true
         self.loadEnvironmentFiles = try container.decodeIfPresent(Bool.self, forKey: .loadEnvironmentFiles) ?? false
+        browserTemplate = try container.decodeIfPresent(String.self, forKey: .browserTemplate)
+        readinessPath = try container.decodeIfPresent(String.self, forKey: .readinessPath)
+        readinessLog = try container.decodeIfPresent(String.self, forKey: .readinessLog)
+        interactive = try container.decodeIfPresent(Bool.self, forKey: .interactive) ?? false
         self.startupTimeout = try container.decodeIfPresent(Int.self, forKey: .startupTimeout) ?? 30
     }
 }

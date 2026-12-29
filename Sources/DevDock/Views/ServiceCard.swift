@@ -18,6 +18,7 @@ struct ServiceCard: View {
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 10) {
+                if displayedPort == nil { Text(L10n.text("No port configured")).foregroundStyle(.secondary) }
                 if let displayedPort {
                     let label = L10n.text(snapshot.state.isActive ? "Requested port" : "Configured port")
                     Text(verbatim: "\(label) · \(displayedPort)")
@@ -26,6 +27,7 @@ struct ServiceCard: View {
                 ForEach(Array(Set(snapshot.listeners.map(\.address))).sorted(), id: \.self) { address in
                     Text(address).font(.body.monospaced()).textSelection(.enabled)
                 }
+                ServiceDiagnostics(snapshot: snapshot, inventory: model.ports.inventory)
                 if let error = snapshot.error {
                     Text(L10n.error(error)).foregroundStyle(.red)
                 }
@@ -48,36 +50,24 @@ struct ServiceCard: View {
                                 .frame(width: 128)
                         }
                     }
-                    if case .running(_, let activePort) = snapshot.state, let activePort,
-                       snapshot.listeners.contains(where: { $0.port == activePort }),
-                       let url = URL(string: "http://localhost:\(activePort)") {
+                    if let url = rule.browserURL(for: snapshot) {
                         Link(L10n.text("Open in Browser"), destination: url)
+                        Button(L10n.text("Copy URL")) { ProjectActions.copy(url.absoluteString) }
                     }
                     Spacer()
                     Button(L10n.text("Edit"), action: edit).disabled(snapshot.state.isActive)
                 }
-                DisclosureGroup(L10n.text("Output"), isExpanded: $showsLog) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ScrollView {
-                            Text(verbatim: snapshot.output.isEmpty ? L10n.text("No output yet.") : snapshot.output)
-                                .font(.body.monospaced())
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(height: 150)
-                        HStack {
-                            Button(L10n.text("Copy Output")) {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(snapshot.output, forType: .string)
-                            }
-                            .disabled(snapshot.output.isEmpty)
-                            Button(L10n.text("Clear")) {
-                                Task { await model.clearOutput(project: project, rule: rule) }
-                            }
-                            .disabled(snapshot.output.isEmpty)
-                        }
+                DisclosureGroup(isExpanded: $showsLog) {
+                    if showsLog {
+                        ConsoleView(project: project, rule: rule, model: model)
+                            .padding(.top, 6)
                     }
-                    .padding(.top, 6)
+                } label: {
+                    HStack {
+                        Text(L10n.text("Output"))
+                        Spacer()
+                        PinConsoleButton(model: model, key: model.key(project: project, rule: rule))
+                    }
                 }
             }
             .padding(8)

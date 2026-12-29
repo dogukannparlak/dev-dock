@@ -3,7 +3,8 @@ import Foundation
 public struct ManifestService: Codable, Equatable, Sendable {
     static let fields: Set<String> = [
         "id", "name", "command", "workingDirectory", "port", "kind",
-        "injectPort", "portVariable", "loadEnvironmentFiles", "startupTimeout"
+        "injectPort", "portVariable", "loadEnvironmentFiles", "startupTimeout",
+        "interactive", "browserTemplate", "readinessPath", "readinessLog"
     ]
 
     public let id: UUID?
@@ -15,6 +16,10 @@ public struct ManifestService: Codable, Equatable, Sendable {
     public let injectPort: Bool?
     public let portVariable: String?
     public let loadEnvironmentFiles: Bool?
+    public let interactive: Bool?
+    public let browserTemplate: String?
+    public let readinessPath: String?
+    public let readinessLog: String?
     public let startupTimeout: Int?
 
     init(_ rule: ServiceRule) {
@@ -27,6 +32,10 @@ public struct ManifestService: Codable, Equatable, Sendable {
         injectPort = rule.injectPort
         portVariable = rule.portEnvVar
         loadEnvironmentFiles = rule.loadEnvironmentFiles
+        browserTemplate = rule.browserTemplate
+        readinessPath = rule.readinessPath
+        readinessLog = rule.readinessLog
+        interactive = rule.interactive
         startupTimeout = rule.startupTimeout
     }
 
@@ -37,12 +46,14 @@ public struct ManifestService: Codable, Equatable, Sendable {
             portOverride: existing?.portOverride, portEnvVar: portVariable ?? "PORT",
             environment: existing?.environment ?? [:], autoOpenURL: existing?.autoOpenURL ?? false,
             kind: kind ?? .service, injectPort: injectPort ?? true,
-            loadEnvironmentFiles: loadEnvironmentFiles ?? false, startupTimeout: startupTimeout ?? 30
+            loadEnvironmentFiles: loadEnvironmentFiles ?? false, startupTimeout: startupTimeout ?? 30,
+            browserTemplate: browserTemplate, readinessPath: readinessPath,
+            readinessLog: readinessLog, interactive: interactive ?? false
         )
     }
 
     func validate(_ rule: ServiceRule, root: URL, row: Int) throws {
-        guard !rule.name.isEmpty,
+        guard rule.validChecks(port: rule.effectivePort), !rule.name.isEmpty,
               !rule.name.utf8.contains(0), !rule.command.utf8.contains(0),
               !rule.command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               (1...600).contains(rule.startupTimeout),

@@ -10,8 +10,11 @@ struct DevDockApp: App {
                 .frame(minWidth: 780, minHeight: 480)
         }
 
-        MenuBarExtra("DevDock", systemImage: "server.rack") {
+        MenuBarExtra {
             WorkspaceMenu(model: delegate.model)
+        } label: {
+            RunningBadge(model: delegate.model)
         }
+        .menuBarExtraStyle(.window)
     }
 }

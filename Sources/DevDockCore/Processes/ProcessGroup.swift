@@ -1,8 +1,10 @@
 import Darwin
+import DevDockPTY
 import Foundation
 
 struct ProcessGroup {
     let pid: Int32
+    let session: UUID?
     private var output: Int32
     private(set) var log: RedactedLog
 
@@ -11,7 +13,22 @@ struct ProcessGroup {
         let signal: Int32?
     }
 
-    init(configuration: LaunchConfiguration) throws {
+    init(configuration: LaunchConfiguration, interactive: Bool = false) throws {
+        session = interactive ? UUID() : nil
+        if interactive {
+            var child: Int32 = 0
+            var terminalFD: Int32 = -1
+            let environment = configuration.environment.variables.map { "\($0.key)=\($0.value)" }
+            try Self.withCStrings(["/bin/zsh", "-fc", configuration.command]) { argv in
+                try Self.withCStrings(environment) { envp in
+                    try Self.check(devdock_open_pty(configuration.directory.path, argv, envp, &child, &terminalFD))
+                }
+            }
+            pid = child
+            output = terminalFD
+            log = RedactedLog(values: configuration.environment.redactedValues)
+            return
+        }
         var descriptors: [Int32] = [-1, -1]
         try Self.check(pipe(&descriptors) == 0 ? 0 : errno)
         var launched = false
@@ -28,6 +45,12 @@ struct ProcessGroup {
         self.pid = child
         self.output = descriptors[0]
         self.log = RedactedLog(values: configuration.environment.redactedValues)
+    }
+
+    func writeInput(_ text: String, session: UUID) -> Bool {
+        guard self.session == session, output >= 0, !text.isEmpty, text.utf8.count <= 1024 else { return false }
+        let bytes = Array(text.utf8)
+        return bytes.withUnsafeBytes { Darwin.write(output, $0.baseAddress, $0.count) == $0.count }
     }
 
     mutating func drainOutput(finished: Bool = false) {

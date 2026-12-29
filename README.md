@@ -6,13 +6,22 @@ Native macOS app to define run rules for local development projects, launch serv
 
 ## Status
 
-The first MVP slice supports manual project and service setup, managed start/stop/restart, ordered stacks, TCP conflict resolution, optional `.env` loading and masked console output. The main window and menu bar share the same runtime.
+DevDock supports manual project and service setup, managed start/stop/restart, ordered stacks, TCP conflict resolution, optional `.env` loading and masked console output. The main window and menu bar share the same runtime.
 
 1. Run `swift run DevDock` and choose **Add Project** to select a local folder.
 2. Choose **Add Service** and enter a command. A server can use a default TCP port and a per-run override. A worker or one-shot job can run without a port.
 3. Enable **Load .env and .env.local** to include the project and service files. **Preview Environment** shows the effective sources with masked values.
 
-Commands run in noninteractive zsh and inherit DevDock’s environment. Use the service’s nonsecret environment settings for a custom `PATH`. The app keeps project rules under Application Support. Automatic import suggestions, the separate external-listener dashboard and styled ANSI/interactive terminal output are remaining MVP or follow-on work.
+Commands run in zsh and inherit DevDock’s environment. Use the service’s nonsecret environment settings for a custom `PATH`. The app keeps project rules under Application Support.
+
+## Workspace controls
+
+1. **Scan Workspace** reviews direct children of `~/Documents/Projects` and additional roots. Review Node, Python, Swift and Compose suggestions before saving. Discovery reads literal target names and static host mappings without evaluating manifests. Import never starts services.
+2. **⌘K** searches projects and service actions. Choose a global port shortcut there (off by default). Use the project star to prioritize favorites alongside active projects in the menu bar. Use the ellipsis beside Editor to select an app.
+3. **Ports** separates managed and external listeners. Pin ports for the menu. Stopping a holder requires confirmation and a fresh ownership check. Directory, runtime and launcher attribution is best effort.
+4. Pin up to three consoles. Search, filter ERROR/WARN, toggle timestamps and pause following. Optional PTY supports line input (1024 bytes including newline) and Ctrl+C. Basic ANSI foreground colors are supported.
+
+Service rules also support optional manifest fields `browserTemplate` (HTTP/S, e.g. `http://localhost:{PORT}/docs`), `readinessLog` (literal masked-output substring), `readinessPath` (e.g. `/health`) and `interactive` (default false). URL substitution requires the verified run port. The HTTP check expects a 2xx GET on 127.0.0.1 at that port and ignores redirects. All configured checks must pass before the next stack step. Keep secrets out of these portable fields.
 
 ## Build & Test
 

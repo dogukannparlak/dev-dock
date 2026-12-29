@@ -12,8 +12,10 @@ let package = Package(
         .executable(name: "DevDock", targets: ["DevDock"])
     ],
     targets: [
+        .target(name: "DevDockPTY"),
         .target(
-            name: "DevDockCore"
+            name: "DevDockCore",
+            dependencies: ["DevDockPTY"]
         ),
         .executableTarget(
             name: "DevDock",

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cross-referenced every planned feature in `future.md` and `tr/future.tr.md` against `docs/similar-apps.md` / `tr/similar-apps.tr.md` with overlap markers (`✓`, `◐`, `★`), expanded "what it solves / how it works" explanations, and added a summary table of remaining candidate features.
 
 ### Added
+- Editable folder suggestions and bulk imports from multiple workspace roots.
+- External and managed listener inventory, adaptive scans, process diagnostics and confirmed port actions.
+- Browser templates, HTTP and output readiness checks, project shortcuts, favorites and a searchable action palette.
+- Menu bar running count and pinned ports, split searchable ANSI logs and optional interactive PTY sessions.
 - Editable managed manifests in a per-project application directory, with previews bound to the registered project root.
 - Versioned project manifest import with explicit review and an export preview that excludes local environment data.
 - First MVP slice with modular service supervision, TCP conflict handling, opt-in dotenv resolution, masked output, and a shared workspace/menu bar runtime.

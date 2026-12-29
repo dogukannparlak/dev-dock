@@ -12,12 +12,13 @@ DevDock is a native macOS app (main window + menu bar) for defining local projec
 - `docs/` — Architecture and technical docs (`ARCHITECTURE.md`, `ARCHITECTURE.tr.md`)
 - `tr/` — Turkish counterparts (`tr/future.tr.md`, `tr/AGENTS.tr.md`); root also holds `README.tr.md`
 - `Sources/` — Swift 6 runtime modules in `DevDockCore/` and workspace/SwiftUI in `DevDock/`
+- `Sources/DevDockPTY/` — C bridge for the optional interactive terminal. Keep child setup between fork and exec in C.
 - `Tests/` — Swift Testing target and real-process integration tests (`DevDockCoreTests/`)
 - `Package.swift`, `VERSION` — Swift Package manifest and single source of truth for version
 
 ## Project phase & commands
 
-- **Current phase:** MVP implementation authorized by Doğukan on 2026-12-29. Follow [future.md](future.md) and keep the first slice focused on service lifecycle, TCP conflicts and environment resolution.
+- **Current phase:** MVP implementation authorized by Doğukan on 2026-12-29. Follow [future.md](future.md) and preserve the ownership checks shared by the menu, workspace and port watchlist.
 - Runtime / tools: macOS 15+ (Liquid Glass on macOS 26+), Swift 6 (`Package.swift`)
 - Build: `swift build`
 - Run: `swift run DevDock`

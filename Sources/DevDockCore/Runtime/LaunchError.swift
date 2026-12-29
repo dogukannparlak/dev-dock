@@ -1,4 +1,5 @@
 public enum LaunchError: Error, Equatable, Sendable {
+    case invalidChecks
     case invalidCommand
     case invalidWorkingDirectory
     case invalidPort

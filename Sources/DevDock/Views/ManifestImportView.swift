@@ -48,6 +48,10 @@ struct ManifestImportView: View {
             Text(verbatim: "\(L10n.text("Relative working directory")) · \(rule.relativeWorkingDirectory ?? ".")")
             Text(verbatim: "\(L10n.text("Configured port")) · \(rule.defaultPort.map(String.init) ?? "—")")
             Text(verbatim: "\(L10n.text("Port variable")) · \(rule.injectPort ? rule.portEnvVar : "—")")
+            if rule.interactive { Text(L10n.text("Interactive terminal (PTY)")) }
+            if let url = rule.browserTemplate { Text("\(L10n.text("Browser URL ({PORT})")) · \(url)") }
+            if let path = rule.readinessPath { Text("\(L10n.text("HTTP readiness path")) · \(path)") }
+            if let marker = rule.readinessLog { Text("\(L10n.text("Ready when output contains")) · \(marker)") }
             Text(L10n.text(rule.loadEnvironmentFiles ? ".env loading on" : ".env loading off"))
             Text(verbatim: "\(L10n.text("Startup timeout")) · \(rule.startupTimeout) s")
         }

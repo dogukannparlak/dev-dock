@@ -10,7 +10,7 @@ The comparison uses [the similar-apps research](docs/similar-apps.md) and three 
 - **◐ Partial overlap** — Similar apps cover part of the workflow, while DevDock extends or combines it.
 - **★ DevDock focus** — A workflow whose exact form was not confirmed in the compared apps.
 
-> **Stage:** MVP implementation. The first slice covers manually configured services, managed start/stop, TCP conflict handling and opt-in environment files. See the [README](README.md) for current coverage.
+> **Stage:** MVP implementation. The checklist is implemented. The candidate table is separate from the committed scope. See the [README](README.md) for current coverage.
 
 ## Feature Overview & Similar-Apps Comparison
 
@@ -24,14 +24,14 @@ The comparison uses [the similar-apps research](docs/similar-apps.md) and three 
 | **Status & Ports** | Port conflict guard | Identify the holder and offer a different port or a confirmed stop | ✓ `localhost` · ◐ `Portlivo`, `PortGuard` |
 | **Status & Ports** | External process detection | Discover local listeners and associate them with projects when possible | ✓ `localhost`, `PortRadar`, `PortGuard`, `PortTray`, `Portman`, `Portlivo`, `Ports`, `TidyPorts` |
 | **Status & Ports** | Managed shutdown | Stop the launched service and its child processes | ✓ `localhost` (process tree) · ◐ `Portman`, `PortRadar` (signals to the listener) |
-| **Terminal** | Embedded console and logs | Show live output, with search, split view and optional PTY planned | ✓ `localhost`, `process-compose` (logs) · ◐ `Portlivo` (tailing), `mprocs` (interactive panes) |
+| **Terminal** | Embedded console and logs | Show live output, with search, split view and optional PTY | ✓ `localhost`, `process-compose` (logs) · ◐ `Portlivo` (tailing), `mprocs` (interactive panes) |
 | **Workflow** | Menu bar controls | Monitor, start, stop and open configured services | ✓ `localhost`, `Portlivo` · ◐ `Ports`, `TidyPorts` (monitor and stop) |
 | **Workflow** | Group launch and stop | Start an ordered stack and stop its managed services | ✓ `localhost`, `process-compose`, `dekit` · ◐ `Ports` (bulk stop only) |
 | **Workflow** | Shortcuts and workspace scanner | Open project resources and preview bulk imports across configured roots | ◐ `Portlivo`, `Ports`, `Portman` (quick actions) · ★ multi-root bulk import in this comparison |
 
 ## MVP scope
 
-The first release covers manually configured projects and reviewed suggestions for a selected folder, one ordered stack per project, service and listener status, port overrides, per-service environment resolution, and live per-service logs. The main window and menu bar share the same start/stop behavior. Named stacks, multi-root bulk import, split console and interactive PTY remain follow-on features.
+The first release covers manually configured projects and reviewed suggestions for a selected folder, one ordered stack per project, service and listener status, port overrides, per-service environment resolution, and live per-service logs. The main window and menu bar share the same start/stop behavior. Multi-root import, split console and interactive PTY are also available. Named stacks remain a follow-on.
 
 ## 1. Project & Service Rules
 
@@ -41,7 +41,7 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 
 - [x] A project has an ordered list of services. Each service has a display name, command and working directory, defaulting to the project root. A service can be a long-running **server or worker**, or a **one-shot job** such as a migration.
 - [x] A long-running service may have one configured TCP port. A worker can run without a port. One-shot jobs have no port requirement. Browser actions require a valid URL.
-- [ ] A service can configure an optional browser URL template; portless entries explicitly show that no port is configured.
+- [x] A service can configure an optional browser URL template; portless entries explicitly show that no port is configured.
 - [x] Allow one in-flight run per service. Repeated Start requests reuse its current status. Restart waits for its prior run to stop and reuses the current run's selected port unless a new value is chosen.
 
 ### Default or custom port
@@ -50,18 +50,18 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - [x] A service opts into passing the effective port through `PORT` or a configured environment key, through the numeric `{PORT}` command placeholder, or through both. A service with a fixed command can monitor its configured port. Override and next-free actions require at least one configured way to pass the port.
 - [x] A missing port leaves the inheritance rules for environment variables intact and creates no port injection. A command with an unresolved `{PORT}` or an invalid port fails validation before launch.
 - [x] Requested and observed listener values are shown separately. An unexpected listener remains visible for diagnosis and does not satisfy the configured TCP readiness check.
-- [ ] A browser URL template containing `{PORT}` resolves against the listener verified for the current run.
+- [x] A browser URL template containing `{PORT}` resolves against the listener verified for the current run.
 
 ### Auto-detection on import
 - **Comparison:** ✓ `localhost` and `Portlivo` suggest commands from a folder. `PortGuard` scans configured ports and conflicts. Runtime stack detection is a separate capability.
 - **What it solves:** Eliminating manual command typing when onboarding dozens of local repositories.
 - **How it works:**
-  - [ ] When a folder is added, DevDock inspects project manifests and proposes editable service rules:
-    - [ ] `package.json` — Reads `scripts` (`dev`, `start`, `preview`, `serve`) and picks the package manager (`pnpm`, `bun`, `yarn`, `npm`) from lockfiles.
-    - [ ] `pyproject.toml` / `requirements.txt` — Detects `uvicorn`, `fastapi`, `flask`, `django` (`manage.py`), `streamlit`, or local `.venv` entrypoints.
-    - [ ] `Package.swift` — Finds executable targets and proposes `swift run <Target>`.
-    - [ ] `docker-compose.yml` / `compose.yaml` — Suggests `docker compose up` and parses mapped host ports.
-  - [ ] **Safety rule:** Suggestions are always previewed and editable before saving; DevDock never executes a command automatically on import.
+  - [x] When a folder is added, DevDock inspects project manifests and proposes editable service rules:
+    - [x] `package.json` — Reads `scripts` (`dev`, `start`, `preview`, `serve`) and picks the package manager (`pnpm`, `bun`, `yarn`, `npm`) from lockfiles.
+    - [x] `pyproject.toml` / `requirements.txt` — Detects `uvicorn`, `fastapi`, `flask`, `django` (`manage.py`), `streamlit`, or local `.venv` entrypoints.
+    - [x] `Package.swift` — Finds executable targets and proposes `swift run <Target>`.
+    - [x] `docker-compose.yml` / `compose.yaml` — Suggests `docker compose up` and parses mapped host ports.
+  - [x] **Safety rule:** Suggestions are always previewed and editable before saving; DevDock never executes a command automatically on import.
 
 ### Environment variables & `.env` support
 
@@ -78,13 +78,13 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 ### Service and listener state
 
 - [x] Show `Stopped`, `Starting`, `Running`, `Stopping`, `Completed`, `Failed` or `Blocked` for managed services. A held port alone does not make a configured service Running.
-- [ ] Display external listeners separately with an `External` label.
+- [x] Display external listeners separately with an `External` label.
 - [x] A worker becomes Running when spawned. A port-bound service stays Starting until its own process group owns the expected TCP listener. A one-shot job stays Running until exit, then becomes Completed on exit 0 or Failed on a nonzero exit, showing the exit code.
-- [ ] Show the exit signal in the UI when available.
+- [x] Show the exit signal in the UI when available.
 - [x] Use TCP listener data from `lsof` for the MVP. Show the verified address and port, keeping configured values distinguishable from observed values.
-- [ ] Show PID, uptime and available CPU and memory for live processes; display an unknown status for measurements that cannot be inspected.
-- [ ] **✓ Adaptive port scanning** *(PortTray, PortGuard)*: Measure `lsof` and `libproc` before choosing a scanner; refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
-- [ ] **✓ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)*: Show the detected stack, checkout and originating terminal or editor when identifiable; keep simultaneous worktrees of one repo distinct.
+- [x] Show PID, uptime and available CPU and memory for live processes; display an unknown status for measurements that cannot be inspected.
+- [x] **✓ Adaptive port scanning** *(PortTray, PortGuard)*: Measure `lsof` and `libproc` before choosing a scanner; refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
+- [x] **✓ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)*: Show the detected stack, checkout and originating terminal or editor when identifiable; keep simultaneous worktrees of one repo distinct.
 
 ### Port conflict guard
 
@@ -95,13 +95,13 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 
 ### External process detection
 
-- [ ] Match working directory and command information to a project when there is enough evidence. List ambiguous or unmatched listeners without assigning them to a service. Display their known addresses and ports.
+- [x] Match working directory and command information to a project when there is enough evidence. List ambiguous or unmatched listeners without assigning them to a service. Display their known addresses and ports.
 - [x] External port ownership is separate from DevDock's run ownership. Start prompts on a conflict, and managed Restart and Stop All apply only to DevDock runs. An eligible external listener can be stopped through the confirmed action above.
 
 ### Managed shutdown
 
 - [x] Track a separate process group for each DevDock run. Stop sends `SIGTERM` to that group, allows a three-second grace period, then sends `SIGKILL` if the verified group remains and confirms that the group stopped. Descendants that leave the group are outside the managed stop action.
-- [ ] Report any surviving or unverified listener separately after the process group stops.
+- [x] Report any surviving or unverified listener separately after the process group stops.
 - [x] Stop All previews the group's active managed services and stops them in reverse startup order. Quit with active runs offers cancellation or stopping the runs before quitting. On relaunch, previously visible processes are treated as external unless current ownership can be verified.
 
 ## 3. Embedded Terminal & Log Tracking
@@ -110,10 +110,10 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - **What it solves:** Following server output, build errors, and request logs without juggling `Terminal.app` windows.
 - **How it works:**
   - [x] **MVP per-service live console (core):** Streams `stdout`/`stderr` inside DevDock on a bounded in-memory buffer with copy and clear actions.
-  - [ ] **Live console formatting:** ANSI color rendering and optional timestamps.
-  - [ ] **Split view:** Pin 2–3 services side by side (e.g., `frontend` + `api`) to watch correlated requests in real time.
-  - [ ] **Search, filter & links:** Live text search, `ERROR`/`WARN` filters, auto-scroll lock and clickable `http://localhost:...` links.
-  - [ ] **Optional interactive PTY:** Supports `forkpty`-backed interactive sessions when a process requires keyboard input (`Ctrl+C`, `y/n` prompts, interactive CLIs).
+  - [x] **Live console formatting:** ANSI color rendering and optional timestamps.
+  - [x] **Split view:** Pin 2–3 services side by side (e.g., `frontend` + `api`) to watch correlated requests in real time.
+  - [x] **Search, filter & links:** Live text search, `ERROR`/`WARN` filters, auto-scroll lock and clickable `http://localhost:...` links.
+  - [x] **Optional interactive PTY:** Supports `forkpty`-backed interactive sessions when a process requires keyboard input (`Ctrl+C`, `y/n` prompts, interactive CLIs).
 
 ---
 
@@ -123,26 +123,26 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - **Comparison:** ✓ `localhost` and `Portlivo` launch configured projects from the menu bar. Port monitors such as `Ports` provide viewing, opening and stopping actions.
 - **What it solves:** Everyday start/stop/open actions without switching spaces or keeping the main dashboard window open.
 - **How it works:**
-  - [ ] Menu bar icon displays a live count of running services.
+  - [x] Menu bar icon displays a live count of running services.
   - [x] Menu bar offers one-click **Start**, **Stop**, and **Show Main Window** for configured projects.
-  - [ ] Clicking opens a compact popover with running and favorite projects, also offering one-click **Restart** and **Open in Browser**.
-  - [ ] **✓ Pinned port watchlist** *(PortRadar)*: Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
+  - [x] Clicking opens a compact popover with running and favorite projects, also offering one-click **Restart** and **Open in Browser**.
+  - [x] **✓ Pinned port watchlist** *(PortRadar)*: Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
 
 ### Group launch (Profile / Stack)
 
 - [x] Start All follows the project's configured order. Each step waits for process spawn for a portless long-running service, the expected TCP listener for a port-bound service, or exit 0 for a one-shot job. A service already managed and ready is reused. For a service already starting, wait for its existing run. A one-shot job runs again for a new stack start.
 - [x] Use a per-service startup timeout (30 seconds by default) for readiness or completion. A failed, occupied or timed-out step blocks subsequent starts. An eligible conflict action can resume the blocked attempt. On timeout, stop only that attempt's managed run. Show the failing dependency and leave earlier successful services running for inspection or Stop All.
 - [x] Cancel stops the pending sequence before starting further services. Stop All also cancels a pending start and stops every active managed run in that project, including a run still starting. Named profiles and automatic recovery are planned follow-ons.
-- [ ] **✓ HTTP and log readiness** *(process-compose, dekit)*: Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
+- [x] **✓ HTTP and log readiness** *(process-compose, dekit)*: Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
 
 ### Quick shortcuts & project scanner
 - **Comparison:** ◐ `Portlivo` provides editor actions, `Ports` opens the owning terminal and `Portman` copies process details. Multi-root bulk import is a separate planned workflow.
 - **What it solves:** Moving quickly between running servers, code, and folders across 30+ local repositories.
 - **How it works:**
   - [x] One-click **Open in Browser** (`http://localhost:<effectivePort>`) on active port-bound service cards.
-  - [ ] One-click actions on every project card: **Open in Finder**, **Open in IDE / Editor** (configurable), and **Copy URL / Path**.
-  - [ ] **Workspace scanner:** Scans `~/Documents/Projects` (and user-added root folders), lists untracked repositories with auto-detected rule previews, and supports **one-click import**.
-  - [ ] **✓ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)*: Open the port list with a configurable global shortcut and add project/service actions to a searchable command palette.
+  - [x] One-click actions on every project card: **Open in Finder**, **Open in IDE / Editor** (configurable), and **Copy URL / Path**.
+  - [x] **Workspace scanner:** Scans `~/Documents/Projects` (and user-added root folders), lists untracked repositories with auto-detected rule previews, and supports **one-click import**.
+  - [x] **✓ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)*: Open the port list with a configurable global shortcut and add project/service actions to a searchable command palette.
 
 ### Native macOS design
 - [x] Swift 6, SwiftUI + AppKit, Liquid Glass on macOS 26+, system light/dark appearance, flat colors (no gradients), and full English + Turkish localization.

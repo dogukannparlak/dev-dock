@@ -20,6 +20,7 @@ struct LaunchConfiguration {
             guard rule.canOverridePort else { throw LaunchError.portOverrideUnavailable }
         }
         if rule.command.contains("{PORT}") && requested == nil { throw LaunchError.missingPort }
+        guard rule.validChecks(port: requested) else { throw LaunchError.invalidChecks }
         self.directory = directory
         self.port = requested
         self.command = requested.map { rule.command.replacingOccurrences(of: "{PORT}", with: String($0)) }

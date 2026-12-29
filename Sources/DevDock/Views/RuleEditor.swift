@@ -42,9 +42,13 @@ struct RuleEditor: View {
                 }
                 if rule.kind == .service {
                     TextField(L10n.text("Default TCP port"), text: $port)
+                    TextField(L10n.text("Browser URL ({PORT})"), text: optional(\.browserTemplate))
+                    TextField(L10n.text("HTTP readiness path"), text: optional(\.readinessPath))
+                    TextField(L10n.text("Ready when output contains"), text: optional(\.readinessLog))
                     Toggle(L10n.text("Inject the port as an environment variable"), isOn: $rule.injectPort)
                     if rule.injectPort { TextField(L10n.text("Port variable"), text: $rule.portEnvVar) }
                 }
+                Toggle(L10n.text("Interactive terminal (PTY)"), isOn: $rule.interactive)
                 Stepper("\(L10n.text("Startup timeout")) · \(rule.startupTimeout) s",
                         value: $rule.startupTimeout, in: 1...600)
                 Toggle(L10n.text("Load .env and .env.local"), isOn: $rule.loadEnvironmentFiles)
@@ -54,6 +58,8 @@ struct RuleEditor: View {
                     .frame(height: 80)
                     .accessibilityLabel(L10n.text("Nonsecret environment variables (NAME=value)"))
             }
+            .formStyle(.grouped)
+            .frame(height: 480)
             if let error { Text(error).foregroundStyle(.red) }
             HStack {
                 Button(L10n.text("Preview Environment")) { Task { await previewEnvironment() } }
@@ -69,6 +75,10 @@ struct RuleEditor: View {
         }
     }
 
+    private func optional(_ key: WritableKeyPath<ServiceRule, String?>) -> Binding<String> {
+        Binding(get: { rule[keyPath: key] ?? "" }, set: { rule[keyPath: key] = $0.isEmpty ? nil : $0 })
+    }
+
     private var directory: Binding<String> {
         Binding(get: { rule.relativeWorkingDirectory ?? "" },
                 set: { rule.relativeWorkingDirectory = $0.isEmpty ? nil : $0 })
@@ -79,6 +89,9 @@ struct RuleEditor: View {
         value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.name.isEmpty else { throw RuleEditorError.missingName }
         if value.kind == .job {
+            value.browserTemplate = nil
+            value.readinessLog = nil
+            value.readinessPath = nil
             value.defaultPort = nil
             value.portOverride = nil
         } else {

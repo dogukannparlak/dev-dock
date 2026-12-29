@@ -9,6 +9,8 @@ public actor ServiceSupervisor {
     private var snapshots: [ServiceRunKey: ServiceSnapshot] = [:]
     private var externalStops: [Int32: ProcessIdentity] = [:]
 
+    private var sampler = ProcessSampler()
+
     public init() {}
 
     public func preview(
@@ -28,14 +30,18 @@ public actor ServiceSupervisor {
             if let requested = configuration.port {
                 try verifyAvailable(requested, canChangePort: rule.canOverridePort)
             }
-            let group = try ProcessGroup(configuration: configuration)
+            let group = try ProcessGroup(configuration: configuration, interactive: rule.interactive)
             let now = clock.now
             runs[key] = ManagedRun(
                 group: group, kind: rule.kind, port: configuration.port, started: now,
-                deadline: now.advanced(by: .seconds(max(1, rule.startupTimeout)))
+                deadline: now.advanced(by: .seconds(max(1, rule.startupTimeout))),
+                readiness: StartupChecks(rule: rule)
             )
-            let state: ServiceRuntimeState = configuration.port == nil ? .running(pid: group.pid, port: nil) : .starting
-            let snapshot = ServiceSnapshot(state: state, requestedPort: configuration.port)
+            let immediate = configuration.port == nil && rule.readinessLog == nil
+            let state: ServiceRuntimeState = immediate ? .running(pid: group.pid, port: nil) : .starting
+            var snapshot = ServiceSnapshot(state: state, requestedPort: configuration.port)
+            snapshot.leaderPID = group.pid
+            snapshot.session = group.session
             snapshots[key] = snapshot
             return snapshot
         } catch let error as LaunchError {
@@ -66,13 +72,19 @@ public actor ServiceSupervisor {
             .map(\.key)
     }
 
+    public func sendInput(_ text: String, key: ServiceRunKey, session: UUID) -> Bool {
+        guard let run = runs[key], run.stopDeadline == nil else { return false }
+        return run.group.writeInput(text, session: session)
+    }
+
     public func clearOutput(_ key: ServiceRunKey) {
         runs[key]?.group.clearOutput()
         snapshots[key]?.output = ""
+        snapshots[key]?.lineTimes = []
     }
 
-    public func refresh() -> [ServiceRunKey: ServiceSnapshot] {
-        let portScan = runs.values.contains { $0.port != nil } ? try? monitor.listeners() : []
+    public func refresh(scanPorts: Bool = true) -> [ServiceRunKey: ServiceSnapshot] {
+        let portScan = scanPorts && !runs.isEmpty ? try? monitor.listeners() : nil
         let now = clock.now
         for key in Array(runs.keys) {
             guard var run = runs[key], var snapshot = snapshots[key] else { continue }
@@ -104,11 +116,14 @@ public actor ServiceSupervisor {
         let exit = run.group.exit()
         if let listeners {
             snapshot.listeners = listeners.filter { $0.identity?.group == run.group.pid }
+            snapshot.observedPorts.formUnion(snapshot.listeners.map(\.port))
         }
         let live = run.group.hasLiveMembers(leaderExited: exit != nil)
         run.group.drainOutput(finished: !live)
         snapshot.output = run.group.log.text
+        snapshot.lineTimes = run.group.log.lineTimes
         if !live, let exit {
+            run.readiness.cancel()
             run.group.reap()
             finish(&snapshot, run: run, exit: exit)
             return true
@@ -159,10 +174,15 @@ public actor ServiceSupervisor {
                 return
             }
             if let ownListener = holders.first(where: { $0.identity?.group == run.group.pid }) {
-                snapshot.state = .running(pid: ownListener.pid, port: ownListener.port)
+                if snapshot.state != .starting || run.readiness.ready(output: snapshot.output, port: port) {
+                    snapshot.state = .running(pid: ownListener.pid, port: ownListener.port)
+                }
             } else if case .running = snapshot.state {
                 snapshot.state = .running(pid: run.group.pid, port: nil)
             }
+        }
+        if run.port == nil, snapshot.state == .starting, run.readiness.ready(output: snapshot.output, port: nil) {
+            snapshot.state = .running(pid: run.group.pid, port: nil)
         }
         let requiresReadiness = snapshot.state == .starting || run.kind == .job
         if requiresReadiness && now >= run.deadline {
@@ -174,8 +194,10 @@ public actor ServiceSupervisor {
 
     private func finish(_ snapshot: inout ServiceSnapshot, run: ManagedRun, exit: ProcessGroup.Exit) {
         let wasStarting = snapshot.state == .starting
+        reportExit(&snapshot, run: run)
         snapshot.listeners.removeAll()
         snapshot.exitSignal = exit.signal
+        snapshot.session = nil
         if wasStarting && !run.stopRequested && snapshot.error == nil {
             snapshot.error = .exitedBeforeReady
         }
@@ -243,5 +265,42 @@ public actor ServiceSupervisor {
         } while clock.now < deadline
         if managedKey != nil { throw LaunchError.processStopFailed }
         return false
+    }
+}
+
+extension ServiceSupervisor {
+    public func inventory(projects: [ProjectDefinition], pinned: [Int]) throws -> ListenerInventory {
+        let listeners = try PassiveScanner().listeners()
+        let groups = Set(runs.values.map { $0.group.pid })
+        let managed = Set(listeners.compactMap { listener -> Int32? in
+            guard let identity = listener.identity, groups.contains(identity.group) else { return nil }
+            return listener.pid
+        })
+        let conflicts = Dictionary(grouping: listeners, by: \.port).mapValues { holders in
+            let eligible = Set(holders.map(\.pid)).count == 1 && holders.first?.identity.map {
+                groups.contains($0.group) || $0.canStopExternal
+            } == true
+            return PortConflict(port: holders[0].port, listeners: holders,
+                                canChangePort: false, canStopHolder: eligible)
+        }
+        let unknown = Set(pinned.filter {
+            conflicts[$0] == nil && (!(1...65535).contains($0) || (try? monitor.isBindable($0)) != true)
+        })
+        let readings = sampler.sample(groups.union(listeners.map(\.pid)), projects: projects)
+        return ListenerInventory(listeners: listeners, managed: managed, conflicts: conflicts,
+                                 unknownPorts: unknown, processes: readings)
+    }
+
+    private func reportExit(_ snapshot: inout ServiceSnapshot, run: ManagedRun) {
+        snapshot.leaderPID = nil
+        if let port = run.port { snapshot.observedPorts.insert(port) }
+        if !snapshot.observedPorts.isEmpty {
+            let fresh = try? monitor.listeners()
+            snapshot.remainingListeners = fresh?.filter { snapshot.observedPorts.contains($0.port) } ?? []
+            snapshot.unverifiedPorts = snapshot.observedPorts.filter { port in
+                fresh == nil || (!snapshot.remainingListeners.contains { $0.port == port }
+                    && (try? monitor.isBindable(port)) != true)
+            }.sorted()
+        }
     }
 }

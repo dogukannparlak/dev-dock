@@ -6,6 +6,7 @@ struct ManagedRun {
     let port: Int?
     let started: ContinuousClock.Instant
     let deadline: ContinuousClock.Instant
+    var readiness: StartupChecks
     var stopDeadline: ContinuousClock.Instant?
     var stopRequested = false
     var forced = false
@@ -13,6 +14,7 @@ struct ManagedRun {
     mutating func beginStop(at now: ContinuousClock.Instant, requested: Bool) throws {
         stopRequested = stopRequested || requested
         guard stopDeadline == nil else { return }
+        readiness.cancel()
         try group.send(SIGTERM)
         stopDeadline = now.advanced(by: .seconds(3))
     }

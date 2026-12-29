@@ -44,7 +44,8 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
             values.formUnion(resolved.redactedValues)
         }
         let fields = [name] + services.flatMap { service in
-            [service.name, service.command, service.workingDirectory, service.portVariable].compactMap { $0 }
+            [service.name, service.command, service.workingDirectory, service.portVariable,
+             service.browserTemplate, service.readinessLog, service.readinessPath].compactMap { $0 }
         }
         guard !values.contains(where: { value in fields.contains { $0.contains(value) } }) else {
             throw ManifestError.containsLocalValue
