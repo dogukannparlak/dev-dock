@@ -3,10 +3,14 @@ import Foundation
 public struct WorkspaceScan: Sendable {
     public private(set) var discoveries: [ProjectDiscovery] = []
     public private(set) var unreadable: [URL] = []
+    public private(set) var trackedCount = 0
 
     public init(roots: [URL], excluding tracked: [String]) {
         let manager = FileManager.default
-        var seen = Set(tracked.map { URL(fileURLWithPath: $0).standardizedFileURL.resolvingSymlinksInPath().path })
+        let trackedPaths = Set(tracked.map {
+            URL(fileURLWithPath: $0).standardizedFileURL.resolvingSymlinksInPath().path
+        })
+        var seen = Set<String>()
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
         for root in roots {
             guard let children = try? manager.contentsOfDirectory(
@@ -20,10 +24,12 @@ public struct WorkspaceScan: Sendable {
                 guard let info = try? child.resourceValues(forKeys: keys),
                       info.isDirectory == true, info.isSymbolicLink == false else { continue }
                 let directory = child.standardizedFileURL.resolvingSymlinksInPath()
-                guard seen.insert(directory.path).inserted,
-                      ProjectDiscovery.markers.contains(where: {
-                          manager.fileExists(atPath: directory.appendingPathComponent($0).path)
-                      }) else { continue }
+                guard seen.insert(directory.path).inserted else { continue }
+                if trackedPaths.contains(directory.path) {
+                    trackedCount += 1
+                    continue
+                }
+                guard ProjectDiscovery.hasProjectMarker(at: directory) else { continue }
                 discoveries.append(ProjectDiscovery(root: directory))
             }
         }

@@ -137,6 +137,59 @@ struct DiscoveryTests {
                                      excluding: [alpha.appendingPathComponent("known").path])
             #expect(scan.discoveries.map(\.root.lastPathComponent) == ["app", "web"])
             #expect(scan.unreadable == [missing])
+            #expect(scan.trackedCount == 1)
+        }
+    }
+
+    @Test func nodePortInferenceAndScriptPreviews() throws {
+        let package = """
+        {"scripts":{"dev":"vite","start":"next start -p 4040",\
+        "preview":"astro preview","serve":"PORT=9090 node app.js"}}
+        """
+        try withFolder(["package.json": package]) { folder in
+            let discovery = ProjectDiscovery(root: folder)
+            #expect(discovery.stacks == ["Node"])
+            #expect(discovery.rules.map(\.defaultPort) == [5173, 4040, 4321, 9090])
+            let devRule = try #require(discovery.rules.first)
+            #expect(discovery.scriptPreviews[devRule.id] == "vite")
+        }
+    }
+
+    @Test func manifestDiscoveryTakesPrecedence() throws {
+        let manifest = """
+        {
+          "schemaVersion": 1,
+          "name": "Custom App",
+          "services": [
+            { "name": "API", "command": "python3 app.py", "port": 8081 }
+          ]
+        }
+        """
+        let package = #"{"scripts":{"dev":"vite"}}"#
+        try withFolder(["devdock.json": manifest, "package.json": package]) { folder in
+            let discovery = ProjectDiscovery(root: folder)
+            #expect(discovery.usedManifest == true)
+            #expect(discovery.manifestName == "Custom App")
+            #expect(discovery.stacks == ["Manifest"])
+            #expect(discovery.rules.map(\.name) == ["API"])
+            #expect(discovery.rules.first?.defaultPort == 8081)
+        }
+    }
+
+    @Test func monorepoSubfolderDiscovery() throws {
+        let files = [
+            "fullstack/frontend/package.json": #"{"scripts":{"dev":"vite --port 5174"}}"#,
+            "fullstack/backend/requirements.txt": "fastapi\nuvicorn",
+            "fullstack/backend/main.py": "app = None"
+        ]
+        try withFolder(files) { root in
+            let scan = WorkspaceScan(roots: [root], excluding: [])
+            #expect(scan.discoveries.map(\.root.lastPathComponent) == ["fullstack"])
+            let discovery = try #require(scan.discoveries.first)
+            #expect(discovery.stacks == ["Node", "Python"])
+            #expect(discovery.rules.map(\.name) == ["frontend: dev", "backend: ASGI"])
+            #expect(discovery.rules.map(\.relativeWorkingDirectory) == ["frontend", "backend"])
+            #expect(discovery.rules.map(\.defaultPort) == [5174, 8000])
         }
     }
 }

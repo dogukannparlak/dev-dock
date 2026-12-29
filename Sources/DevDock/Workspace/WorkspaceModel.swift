@@ -25,6 +25,7 @@ final class WorkspaceModel {
     var message: String?
     let supervisor = ServiceSupervisor()
     let ports = PortWatch()
+    let discovery = DiscoverySession()
     private let store = WorkspaceStore()
     private var loaded = false
     @ObservationIgnored private var monitorTask: Task<Void, Never>?

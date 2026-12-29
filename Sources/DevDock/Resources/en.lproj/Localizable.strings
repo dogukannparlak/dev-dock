@@ -169,3 +169,14 @@
 "Shortcut unavailable" = "Shortcut unavailable";
 "Close" = "Close";
 "Import only this project" = "Import only this project";
+"No scan roots added." = "No scan roots added.";
+"Add folder" = "Add project folder";
+"Scan" = "Scan";
+"Search projects" = "Search projects";
+"Only with suggestions" = "Only with suggestions";
+"Clear selection" = "Clear selection";
+"Ready to scan" = "Ready to scan";
+"Click Scan to discover projects in your roots, or add a folder directly." = "Click Scan to discover projects in your roots, or add a folder directly.";
+"new" = "new";
+"already tracked" = "already tracked";
+"selected" = "selected";

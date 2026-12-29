@@ -62,9 +62,10 @@ struct WorkspaceView: View {
             }
         }
         .sheet(item: $discovery) { request in
-            DiscoveryView(folder: request.folder, tracked: model.projects.map(\.rootPath)) { projects in
+            DiscoveryView(folder: request.folder, tracked: model.projects.map(\.rootPath),
+                          session: model.discovery) { projects, closeAfter in
                 if model.saveDiscoveries(projects) { selection = projects.first?.id }
-                discovery = nil
+                if closeAfter { discovery = nil }
             }
         }
         .safeAreaInset(edge: .bottom) { ConsolePins(model: model) }

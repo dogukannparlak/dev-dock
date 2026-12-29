@@ -169,3 +169,14 @@
 "Shortcut unavailable" = "Kısayol kullanılamıyor";
 "Close" = "Kapat";
 "Import only this project" = "Yalnız bu projeyi aktar";
+"No scan roots added." = "Tarama klasörü eklenmedi.";
+"Add folder" = "Proje klasörü ekle";
+"Scan" = "Tara";
+"Search projects" = "Projelerde ara";
+"Only with suggestions" = "Yalnızca önerisi olanlar";
+"Clear selection" = "Seçimi temizle";
+"Ready to scan" = "Taramaya hazır";
+"Click Scan to discover projects in your roots, or add a folder directly." = "Ekli kök klasörlerde proje bulmak için Tara'ya basın veya doğrudan klasör ekleyin.";
+"new" = "yeni";
+"already tracked" = "zaten ekli";
+"selected" = "seçili";
