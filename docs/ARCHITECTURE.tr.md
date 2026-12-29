@@ -12,6 +12,6 @@ DevDock, Swift 6 ile yazılan (ana pencere + menü çubuğu) bir macOS uygulamas
 ## Planlanan Alt Sistemler
 
 1. **Proje Kaydı (Project Registry)**: `ProjectDefinition` ve `ServiceRule` kayıtlarını `~/Library/Application Support/DevDock/projects.json` altında geriye dönük uyumlu (`decodeIfPresent`) biçimde saklar. `package.json`, `pyproject.toml`, `Package.swift` ve `docker-compose.yml` dosyalarından otomatik kural önerebilir.
-2. **Süreç Yöneticisi (Process Runner)**: Servisleri kullanıcının giriş kabuğunda (`zsh -lc`) başlatır; `PORT` (veya özel ortam değişkeni) enjekte eder, `{PORT}` yer tutucusunu çözer ve alt süreçlerin yetim kalmaması için süreç grubunu (`SIGTERM` → `SIGKILL`) temiz biçimde kapatır.
-3. **Port ve Durum İzleyici (Port & Status Monitor)**: Dinleyen TCP portlarını (`lsof -iTCP -sTCP:LISTEN -nP`) tarayarak proje bazında neyin açık neyin kapalı olduğunu gösterir, başlatma öncesi port çakışmasını yakalar ve tek tıkla "portu boşalt" ya da "boş sonraki portu seç" sunar.
-4. **Gömülü Terminal / Log İzleyici (Log Streamer)**: `Pipe` veya sözde terminal (`forkpty`) ile canlı `stdout`/`stderr` çıktısını renkli (ANSI) biçimde gösterir; arama, filtreleme ve gerekirse etkileşimli girdi sağlar.
+2. **Süreç Yöneticisi** servis bazlı başlatma ortamını ve isteğe bağlı port aktarımını çözümler. Yönetilen her süreç grubunu ve çıkış sonucunu izler. Yığın sırası, [özellik planındaki](../tr/future.tr.md) hazır olma ve tamamlanma koşullarıyla ilerler.
+3. **Port ve Durum İzleyici** dinleyen TCP soketlerini (`lsof -iTCP -sTCP:LISTEN -nP`) tarar, beklenen dinleyicinin sahipliğini doğrular ve çakışmada tek çalıştırmalık port değişimi veya onaylı durdurma sunar.
+4. **Gömülü Terminal ve Log İzleyici** canlı `stdout`/`stderr` çıktısını ANSI renkleriyle bellekteki sınırlı tamponda tutar. Arama, filtreleme ve etkileşimli PTY sonraki aşamadadır.

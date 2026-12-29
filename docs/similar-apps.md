@@ -44,11 +44,11 @@ Product docs, release notes and repository READMEs were checked on December 29, 
 2. **○ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)* — Use a configurable global shortcut to open the port list. A searchable palette can add project and service actions.
 3. **◐ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)* — Show the detected stack, checkout and originating terminal or editor when identifiable. Keep simultaneous worktrees of one repo distinct.
 4. **○ Pinned port watchlist** *(from `PortRadar`)* — Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
-5. **◐ Dependency readiness and one-shot jobs** *(localhost, process-compose, dekit)* — Extend the planned TCP wait with optional HTTP or log checks and a successful-exit condition for jobs such as migrations. Define a startup timeout and report which dependency blocked the stack.
+5. **◐ HTTP and log readiness** *(process-compose, dekit)* — Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
 
 ### Process and port controls
 
-- **◐ Recheck before stopping** *(PortGuard, Portlivo, Ports)* — Verify the PID still owns the listener before sending a signal, show restricted listeners without enabled stop actions, and preview the target list for bulk stop.
+- **✓ Recheck before stopping** *(PortGuard, Portlivo, Ports)* — The MVP includes listener identity rechecks, permission-aware stop controls and a bulk-stop preview.
 - **○ Recent exits and bounded recovery** *(Portlivo, process-compose, dekit)* — Keep recent runs visible with exit code and time. Consider opt-in retries with backoff and a retry limit.
 - **○ Bind address and connection detail** *(PortTray, PortGuard)* — Distinguish loopback, wildcard and specific interfaces, and show established TCP connections or UDP sockets in an optional diagnostic view.
 

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Revised the bilingual feature plan with verified competitor overlap and MVP rules for service lifecycle, TCP port ownership and environment resolution.
 - Rechecked the bilingual competitor comparison against primary sources, corrected overlap ratings, and added Portless, productdevbook’s PortKiller, and additional candidate features.
 - Added `future.md` overlap markers (`✓`, `◐`, `○`) to every app table row and candidate feature in `docs/similar-apps.md` and `tr/similar-apps.tr.md`.
 - Cross-referenced every planned feature in `future.md` and `tr/future.tr.md` against `docs/similar-apps.md` / `tr/similar-apps.tr.md` with overlap markers (`✓`, `◐`, `★`), expanded "what it solves / how it works" explanations, and added a summary table of remaining candidate features.

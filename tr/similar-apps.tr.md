@@ -44,11 +44,11 @@ Kaynaklar 29 Aralık 2026’da ürün belgeleri, sürüm notları ve depo README
 2. **○ Genel kısayol ve aranabilir işlemler** *(PortRadar, PortGuard, Portlivo, Ports)* — Ayarlanabilir genel kısayolla port listesini aç. Arama paletine proje ve servis işlemleri eklenebilir.
 3. **◐ Framework, worktree ve başlatan uygulama** *(PortRadar, Portlivo, TidyPorts)* — Algılanan yığını ve belirlenebildiğinde çalışma kopyasını, başlatan terminali veya editörü göster. Aynı deponun eşzamanlı worktree’lerini ayır.
 4. **○ Sabit port izleme listesi (watchlist)** *(`PortRadar` kaynaklı)* — Sık kullanılan portları (`:3000`, `:5173`, `:8000`) menü çubuğu açılır penceresinin en üstüne sabitleyip anlık durum görmek ve tek tıkla boşaltmak.
-5. **◐ Bağımlılık hazırlığı ve tek seferlik işler** *(localhost, process-compose, dekit)* — Planlanan TCP beklemesine isteğe bağlı HTTP veya log kontrolü ve migration gibi işler için başarıyla çıkış koşulu ekle. Başlatma zaman aşımını tanımla ve yığını hangi bağımlılığın beklettiğini göster.
+5. **◐ HTTP ve log hazırlığı** *(process-compose, dekit)* — MVP’deki TCP hazırlığı, başlatma zaman aşımı ve başarılı çıkış koşullarına isteğe bağlı HTTP veya log koşulu eklenebilir.
 
 ### Süreç ve port kontrolleri
 
-- **◐ Durdurmadan önce yeniden doğrulama** *(PortGuard, Portlivo, Ports)* — Sinyal göndermeden önce PID’nin dinleyiciyi hâlâ tuttuğunu doğrula, izin kısıtlı dinleyicilerin durdurma işlemini kapat ve toplu durdurmada hedef listesini göster.
+- **✓ Durdurmadan önce yeniden doğrulama** *(PortGuard, Portlivo, Ports)* — MVP, dinleyici kimliğini yeniden doğrulamayı, izne bağlı durdurma kontrollerini ve toplu durdurma önizlemesini kapsıyor.
 - **○ Son kapanışlar ve sınırlı yeniden deneme** *(Portlivo, process-compose, dekit)* — Son çalıştırmaların çıkış kodunu ve kapanış saatini göster. İsteğe bağlı yeniden başlatma için artan bekleme süresi ve deneme sınırı değerlendirilebilir.
 - **○ Bağlama adresi ve bağlantı ayrıntıları** *(PortTray, PortGuard)* — Loopback, tüm arayüzler ve belirli arayüzleri ayır. Kurulmuş TCP bağlantılarını ve UDP soketlerini isteğe bağlı tanılama görünümünde göster.
 

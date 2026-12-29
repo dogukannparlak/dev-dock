@@ -4,10 +4,11 @@
 
 Detailed feature specification for **DevDock**, a native macOS app (main window + menu bar) for managing local development projects, port rules, live open/closed status, and embedded terminal output without opening `Terminal.app`.
 
-Every feature below is cross-referenced against [docs/similar-apps.md](docs/similar-apps.md) using three markers:
+The comparison uses [the similar-apps research](docs/similar-apps.md) and three markers.
+
 - **✓ In similar apps** — Same core capability exists in one or more apps in `similar-apps.md`.
 - **◐ Partial overlap** — Similar apps cover part of the workflow, while DevDock extends or combines it.
-- **★ DevDock focus** — Not directly covered in the same form by the listed apps.
+- **★ DevDock focus** — A workflow whose exact form was not confirmed in the compared apps.
 
 > **Stage:** Idea & planning. No implementation code is written until Doğukan explicitly approves moving to implementation.
 
@@ -15,44 +16,40 @@ Every feature below is cross-referenced against [docs/similar-apps.md](docs/simi
 
 | Area | Feature | Purpose | Similar apps ([details](docs/similar-apps.md)) |
 | --- | --- | --- | --- |
-| **Rules** | Multi-service projects | Group `frontend`, `api`, `worker`, `docker`, etc. under one project | ✓ `localhost`, `process-compose`, `mprocs`, `Portlivo` |
-| **Rules** | Default or custom port | Launch on default port or override per run (`PORT` / `{PORT}`) | ★ DevDock focus *(most peers only monitor already-running ports)* |
-| **Rules** | Auto-detection on import | Suggest editable launch commands from project manifests | ◐ `localhost`, `PortRadar`, `PortGuard`, `PortKiller`, `Ports` |
-| **Rules** | Env & `.env` support | Per-service env vars + masked read-only `.env` preview | ✓ `localhost` |
-| **Status & Ports** | Live open/closed view | State, port, PID, CPU/RAM, uptime for both running & stopped services | ◐ `PortRadar`, `PortGuard`, `Ports`, `TidyPorts`, `Portlivo` |
-| **Status & Ports** | Port conflict guard | Warn before launch, show blocker, free port or pick next free | ◐ `Portlivo`, `PortGuard` |
-| **Status & Ports** | External process detection | Detect project ports started outside DevDock (`lsof` / `libproc`) | ✓ `PortRadar`, `PortGuard`, `PortTray`, `PortKiller`, `Portman`, `Portlivo`, `Ports`, `TidyPorts` |
-| **Status & Ports** | Clean shutdown | Terminate full process group (`SIGTERM` → `SIGKILL`) with no orphans | ✓ `Portman`, `PortRadar` |
-| **Terminal** | Embedded console & logs | Live ANSI `stdout`/`stderr`, split view, search/filter, optional PTY | ✓ `localhost`, `mprocs`, `Portlivo`, `process-compose` |
-| **Workflow** | Menu bar quick controls | See running projects and start/stop/open URL without main window | ◐ `PortRadar`, `PortGuard`, `PortTray`, `PortKiller`, `Portman`, `Portlivo`, `Ports`, `TidyPorts` |
-| **Workflow** | Group launch (Profile / Stack) | Start project services in order or stop all with one click | ✓ `process-compose`, `localhost`, `Ports` *(bulk kill)* |
-| **Workflow** | Quick shortcuts & scanner | Open in Finder/IDE/browser; scan `~/Documents/Projects` for 1-click import | ◐ `Ports`, `Portman`, `PortKiller`, `Portlivo` |
+| **Rules** | Multi-service projects | Run servers, workers and one-shot jobs under one project | ✓ `localhost`, `process-compose`, `dekit` |
+| **Rules** | Default or custom port | Choose a port for a single run and pass it to the command | ◐ `localhost` (conflict-time override), `Portless` (automatic assignment) |
+| **Rules** | Launch-rule suggestions | Suggest editable launch commands from a selected folder | ✓ `localhost`, `Portlivo` |
+| **Rules** | Environment and `.env` | Resolve launch variables and preview values with masking | ◐ `localhost` (service variables, environment profiles and OS secret store) |
+| **Status & Ports** | Service and listener state | Show configured services, readiness, actual listeners and external processes | ✓ `localhost` (service and listener state) · ◐ `PortRadar`, `PortGuard`, `Ports`, `TidyPorts` (listener metrics) |
+| **Status & Ports** | Port conflict guard | Identify the holder and offer a different port or a confirmed stop | ✓ `localhost` · ◐ `Portlivo`, `PortGuard` |
+| **Status & Ports** | External process detection | Discover local listeners and associate them with projects when possible | ✓ `localhost`, `PortRadar`, `PortGuard`, `PortTray`, `Portman`, `Portlivo`, `Ports`, `TidyPorts` |
+| **Status & Ports** | Managed shutdown | Stop the launched service and its child processes | ✓ `localhost` (process tree) · ◐ `Portman`, `PortRadar` (signals to the listener) |
+| **Terminal** | Embedded console and logs | Show live output, with search, split view and optional PTY planned | ✓ `localhost`, `process-compose` (logs) · ◐ `Portlivo` (tailing), `mprocs` (interactive panes) |
+| **Workflow** | Menu bar controls | Monitor, start, stop and open configured services | ✓ `localhost`, `Portlivo` · ◐ `Ports`, `TidyPorts` (monitor and stop) |
+| **Workflow** | Group launch and stop | Start an ordered stack and stop its managed services | ✓ `localhost`, `process-compose`, `dekit` · ◐ `Ports` (bulk stop only) |
+| **Workflow** | Shortcuts and workspace scanner | Open project resources and preview bulk imports across configured roots | ◐ `Portlivo`, `Ports`, `Portman` (quick actions) · ★ multi-root bulk import in this comparison |
 
----
+## MVP scope
+
+The first release covers manually configured projects and reviewed suggestions for a selected folder, one ordered stack per project, service and listener status, port overrides, per-service environment resolution, and live per-service logs. The main window and menu bar share the same start/stop behavior. Named stacks, multi-root bulk import, split console and interactive PTY remain follow-on features.
 
 ## 1. Project & Service Rules
 
 ### Multi-service projects
-- **Marker:** ✓ In similar apps (`localhost`, `process-compose`, `mprocs`, `Portlivo`)
-- **What it solves:** Real projects rarely consist of a single command; running frontend, backend API, background worker, and Docker containers in separate terminal tabs is repetitive and error-prone.
-- **How it works:**
-  - A single project entry holds an ordered list of independent services (e.g., `frontend`, `api`, `worker`, `docker`, `db`).
-  - Each service defines: display name, shell command, optional relative working directory (e.g., `web/`, `backend/`), startup order priority, and optional local URL template (`http://localhost:{PORT}`).
-  - Services can be toggled individually or launched/stopped together as a project stack.
-- **DevDock difference:** Keeps rules in a native macOS GUI + menu bar instead of YAML-only CLIs (`process-compose`, `mprocs`).
+
+- A project has an ordered list of services. Each service has a display name, command and working directory, defaulting to the project root. A service can be a long-running **server or worker**, or a **one-shot job** such as a migration.
+- A long-running service may have one configured TCP port and an optional browser URL template. A worker can run without a port. One-shot jobs have no port requirement. Portless entries show no configured port; browser actions require a valid URL.
+- Allow one in-flight run per service. Repeated Start requests reuse its current status. Restart waits for its prior run to stop and reuses the current run's selected port unless a new value is chosen.
 
 ### Default or custom port
-- **Marker:** ★ DevDock focus *(peers primarily monitor already-running ports or execute static commands)*
-- **What it solves:** Avoiding manual flag editing (`--port 3001`, `PORT=8081`) when testing two projects that default to the same port.
-- **How it works:**
-  - Every service stores a **default port** (e.g., `3000`, `8000`, `5173`) and allows a **per-run custom port override** directly on the project card or launch popover.
-  - Supports two injection mechanisms simultaneously:
-    1. **Environment variable:** Injects `PORT=<port>` by default, or a custom variable name (`VITE_PORT`, `API_PORT`, `FLASK_RUN_PORT`).
-    2. **Command placeholder:** Replaces `{PORT}` inside the command string (e.g., `uvicorn app:app --port {PORT}` or `npm run dev -- --port {PORT}`).
-  - One-click actions revert back to the default port or promote the custom port to become the new default.
+
+- Accept integer ports from `1` through `65535`. Resolve the current run's requested port from its override first, then the service default. Saving an override as the new default requires an explicit action.
+- A service opts into passing the effective port through `PORT` or a configured environment key, through the numeric `{PORT}` command placeholder, or through both. A service with a fixed command can monitor its configured port. Override and next-free actions require at least one configured way to pass the port.
+- A missing port leaves the inheritance rules for environment variables intact and creates no port injection. A command with an unresolved `{PORT}` or an invalid port fails validation before launch.
+- A browser URL containing `{PORT}` resolves against the listener verified for the current run. Show requested and observed values separately if they differ. An unexpected listener remains visible for diagnosis and does not satisfy the configured TCP readiness check.
 
 ### Auto-detection on import
-- **Marker:** ◐ Partial overlap (`localhost`, `PortRadar`, `PortGuard`, `PortKiller`, `Ports` detect stacks of running processes; DevDock also generates pre-launch rules from manifests)
+- **Comparison:** ✓ `localhost` and `Portlivo` suggest commands from a folder. `PortGuard` scans configured ports and conflicts. Runtime stack detection is a separate capability.
 - **What it solves:** Eliminating manual command typing when onboarding dozens of local repositories.
 - **How it works:**
   - When a folder is added, DevDock inspects project manifests and proposes editable service rules:
@@ -63,61 +60,48 @@ Every feature below is cross-referenced against [docs/similar-apps.md](docs/simi
   - **Safety rule:** Suggestions are always previewed and editable before saving; DevDock never executes a command automatically on import.
 
 ### Environment variables & `.env` support
-- **Marker:** ✓ In similar apps (`localhost`)
-- **What it solves:** Checking which env values a service will receive without opening hidden `.env` files in an editor.
-- **How it works:**
-  - Supports custom per-service key-value overrides injected at process launch.
-  - When `.env` or `.env.local` exists in the project/service directory, displays a **read-only preview** with values masked by default (`••••••`) and revealable per row on click.
-  - **Privacy rule:** Env values and `.env` contents stay local and are never written to plain logs or unmasked exports.
+
+- Loading files through DevDock is opt-in per service. When enabled, read `.env` and `.env.local` from the project root and the service working directory at each launch. Read each distinct file once. Missing files are skipped and unreadable or malformed files block the launch with the file and line where available.
+- Later sources win in this order: inherited launch environment → project `.env` → project `.env.local` → service `.env` → service `.env.local` → explicit service variables → the effective port under the configured injection key, if enabled. Apply this final environment to the service command. Frameworks may independently load or override values inside the child process.
+- Accept blank lines, comments and single-line `NAME=value` assignments with optional matching quotes. Treat values as data. Shell execution, variable expansion and multiline values are excluded from DevDock's loader. Later assignments in a file win, including an explicitly empty value.
+- Show a read-only preview with the winning source and values masked by default. Per-row reveal is temporary. DevDock keeps loaded values in memory, leaves source files intact and excludes those values from saved project rules and diagnostic metadata. Explicit service values saved in project settings are for nonsecret configuration. Store secrets in local env files.
+- DevDock masks exact occurrences of nonempty values loaded from env files in the visible and copied output, including across output chunks. A child can transform a secret before printing it, so the live log buffer remains in memory and the MVP provides no automatic log export. Errors report keys, file paths and line numbers without echoing value text.
 
 ---
 
 ## 2. Live Port & Process Status
 
-### Live open/closed view
-- **Marker:** ◐ Partial overlap (`PortRadar`, `PortGuard`, `Ports`, `TidyPorts`, `Portlivo` show live metrics for open ports; DevDock shows both **open and closed** configured services per project)
-- **What it solves:** Answering "what is currently running and what is stopped for this project?" in a single glance.
-- **How it works:**
-  - Selecting a project lists every configured service with:
-    - **State badge:** `Running`, `Starting`, `Stopped`, `Failed (exit code)`, or `External`.
-    - **Port & URL:** Active bound port(s) with one-click copy or open in browser.
-    - **Live metrics:** PID, uptime (e.g., `14m 32s`), CPU %, and RAM usage sampled while the view is visible.
+### Service and listener state
+
+- Show `Stopped`, `Starting`, `Running`, `Stopping`, `Completed`, `Failed` or `Blocked` for managed services. Display external listeners separately with an `External` label. A held port alone does not make a configured service Running.
+- A worker becomes Running when spawned. A port-bound service stays Starting until its own process group owns the expected TCP listener. A one-shot job stays Running until exit, then becomes Completed on exit 0 or Failed on a nonzero exit. Show exit code or signal when available.
+- Use TCP listener data from `lsof` for the MVP. Show the verified address and port, PID, uptime and available CPU and memory for live processes. A process or listener that cannot be inspected has an unknown status for that measurement. Keep configured values distinguishable from observed values.
 
 ### Port conflict guard
-- **Marker:** ◐ Partial overlap (`Portlivo` has "Kill Holder & Retry", `PortGuard` helps find and stop conflicts; DevDock adds non-destructive **Use Next Free Port**)
-- **What it solves:** Preventing cryptic `EADDRINUSE` crashes when another project or stale server already holds the target port.
-- **How it works:**
-  - Before starting a service with a configured port, DevDock checks if that TCP port is already in `LISTEN` state.
-  - If occupied, launch pauses and shows the blocking process name, PID, and command path with three choices:
-    1. **Free Port:** Sends `SIGTERM` (with confirmed `SIGKILL` fallback) to the blocker, then launches the service.
-    2. **Use Next Free Port:** Finds the next free port (e.g., `3000` → `3001`), applies it as a one-time override, and launches without touching the existing process.
-    3. **Cancel:** Aborts launch cleanly.
+
+- Check the requested TCP port before spawning, across IPv4 and IPv6. Treat any listener on that port as a potential conflict in the MVP. Serialize DevDock launches that request the same port. Check again immediately before spawn and verify the expected listener after launch. If another process takes the port in the meantime, report the conflict and avoid treating its listener as readiness.
+- Show the blocking address, PID and process identity where available. Offer Cancel, a manually chosen port, or the next candidate among the following 100 ports, stopping at `65535`. The latter two apply to this run only and require a configured injection mechanism. If the scan has no result or port ownership cannot be verified, surface that state without silently switching ports.
+- Require an explicit confirmation to stop an eligible holder. Recheck ownership and identity using the PID, start time and current listener before sending a signal. Restart the check if the holder changed. For a DevDock-owned holder, use its managed stop flow. For a confirmed same-user external process with known identity, send `SIGTERM` to that PID. Offer separately confirmed `SIGKILL` only after another identity check. Other users' processes, system services, and identified container or service-manager listeners have disabled stop actions in the MVP.
+- After a confirmed stop, launch only when a fresh check finds the port available. Report remaining or replacement listeners. If a selected stack service has downstream services and its own port changes, pause before starting it. Continue only after an explicit confirmation that the downstream configuration matches, or cancel and edit the rules. The MVP leaves dependent URLs and environment values as configured.
 
 ### External process detection
-- **Marker:** ✓ In similar apps (`PortRadar`, `PortGuard`, `PortTray`, `PortKiller`, `Portman`, `Portlivo`, `Ports`, `TidyPorts`)
-- **What it solves:** Keeping the dashboard truthful even when a server was started from `Terminal.app`, VS Code, or an AI coding agent.
-- **How it works:**
-  - Inspects listening TCP sockets (`lsof -iTCP -sTCP:LISTEN -nP`, with potential `libproc` optimization as in `PortTray`) and matches working directory / command line to registered projects.
-  - Matched processes appear on the project card as **External (Running)**, allowing the user to view the port, open its URL, or stop it.
 
-### Clean shutdown
-- **Marker:** ✓ In similar apps (`Portman`, `PortRadar`)
-- **What it solves:** Stopping `npm run dev` or `uvicorn --reload` often leaves child processes alive and still holding ports.
-- **How it works:**
-  - Every service launched by DevDock runs in its own process group (`setpgid`).
-  - Stopping a service sends `SIGTERM` to the entire process group first for graceful cleanup.
-  - If any group member stays alive after a short grace period (e.g., 3 seconds), DevDock escalates to `SIGKILL` so no orphan server remains bound to the port.
+- Match working directory and command information to a project when there is enough evidence. List ambiguous or unmatched listeners without assigning them to a service. Display their known addresses and ports.
+- External port ownership is separate from DevDock's run ownership. Start prompts on a conflict, and managed Restart and Stop All apply only to DevDock runs. An eligible external listener can be stopped through the confirmed action above.
 
----
+### Managed shutdown
+
+- Track a separate process group for each DevDock run. Stop sends `SIGTERM` to that group, allows a three-second grace period, then sends `SIGKILL` if the verified group remains. Confirm that the group stopped and report any surviving or unverified listener separately. Descendants that leave the group are outside the managed stop action.
+- Stop All previews the group's active managed services and stops them in reverse startup order. Quit with active runs offers cancellation or stopping the runs before quitting. On relaunch, previously visible processes are treated as external unless current ownership can be verified.
 
 ## 3. Embedded Terminal & Log Tracking
 
-- **Marker:** ✓ In similar apps (`localhost`, `mprocs`, `Portlivo`, `process-compose`)
+- **Comparison:** ✓ `localhost` and `process-compose` provide live logs. `Portlivo` tails logs and `mprocs` provides interactive panes.
 - **What it solves:** Following server output, build errors, and request logs without juggling `Terminal.app` windows.
 - **How it works:**
-  - **Per-service live console:** Streams `stdout`/`stderr` inside DevDock with ANSI color rendering and optional timestamps.
+  - **MVP per-service live console:** Streams `stdout`/`stderr` inside DevDock with ANSI color rendering, optional timestamps and copy/clear actions on a bounded in-memory buffer.
   - **Split view:** Pin 2–3 services side by side (e.g., `frontend` + `api`) to watch correlated requests in real time.
-  - **Search, filter & links:** Live text search, `ERROR`/`WARN` filter chips, auto-scroll lock, clear/copy log buffer, and clickable `http://localhost:...` links.
+  - **Search, filter & links:** Live text search, `ERROR`/`WARN` filters, auto-scroll lock and clickable `http://localhost:...` links.
   - **Optional interactive PTY:** Supports `forkpty`-backed interactive sessions when a process requires keyboard input (`Ctrl+C`, `y/n` prompts, interactive CLIs).
 
 ---
@@ -125,21 +109,20 @@ Every feature below is cross-referenced against [docs/similar-apps.md](docs/simi
 ## 4. Workflow & Quality of Life
 
 ### Menu bar quick controls
-- **Marker:** ◐ Partial overlap (`PortRadar`, `PortGuard`, `PortTray`, `PortKiller`, `Portman`, `Portlivo`, `Ports`, `TidyPorts` — most focus on monitoring/killing; DevDock also launches configured projects/stacks)
+- **Comparison:** ✓ `localhost` and `Portlivo` launch configured projects from the menu bar. Port monitors such as `Ports` provide viewing, opening and stopping actions.
 - **What it solves:** Everyday start/stop/open actions without switching spaces or keeping the main dashboard window open.
 - **How it works:**
   - Menu bar icon displays a live count of running services.
   - Clicking opens a compact popover with running and favorite projects, offering one-click **Start**, **Stop**, **Restart**, **Open in Browser**, and **Show Main Window**.
 
 ### Group launch (Profile / Stack)
-- **Marker:** ✓ In similar apps (`process-compose`, `localhost`, `Ports` for bulk kill)
-- **What it solves:** Launching multi-tier projects (e.g., DB → API → Frontend) in the right sequence without clicking three separate buttons.
-- **How it works:**
-  - Every project offers one-click **Start All** and **Stop All**.
-  - Supports named profiles/stacks (e.g., `Full Stack`, `API Only`, `Frontend + Mock`) with ordered startup and an optional wait condition (delay or "wait until previous service's port listens").
+
+- Start All follows the project's configured order. Each step waits for process spawn for a portless long-running service, the expected TCP listener for a port-bound service, or exit 0 for a one-shot job. A service already managed and ready is reused. For a service already starting, wait for its existing run. A one-shot job runs again for a new stack start.
+- Use a per-service startup timeout (30 seconds by default) for readiness or completion. A failed, occupied or timed-out step blocks subsequent starts. An eligible conflict action can resume the blocked attempt. On timeout, stop only that attempt's managed run. Show the failing dependency and leave earlier successful services running for inspection or Stop All.
+- Cancel stops the pending sequence before starting further services. Stop All also cancels a pending start and stops every active managed run in that project, including a run still starting. Named profiles, HTTP/log readiness and automatic recovery are planned follow-ons.
 
 ### Quick shortcuts & project scanner
-- **Marker:** ◐ Partial overlap (`Ports` open-terminal, `Portman` copy actions, `PortKiller`/`Portlivo` Git project mapping; automated `~/Documents/Projects` bulk scanner is DevDock-specific)
+- **Comparison:** ◐ `Portlivo` provides editor actions, `Ports` opens the owning terminal and `Portman` copies process details. Multi-root bulk import is a separate planned workflow.
 - **What it solves:** Moving quickly between running servers, code, and folders across 30+ local repositories.
 - **How it works:**
   - One-click actions on every project card: **Open in Finder**, **Open in IDE / Editor** (configurable), **Open in Browser** (`http://localhost:<effectivePort>`), and **Copy URL / Path**.
@@ -150,19 +133,15 @@ Every feature below is cross-referenced against [docs/similar-apps.md](docs/simi
 
 ---
 
-## Not Yet in `future.md` (Candidates from `similar-apps.md`)
+## Follow-on candidates from the comparison
 
-These ideas appear in [docs/similar-apps.md](docs/similar-apps.md) and are **not yet committed** to `future.md` — listed here for future triage:
-
-| Priority | Candidate feature | Reference apps |
-| --- | --- | --- |
-| High fit | Direct `libproc` port scanning + sleep-aware polling | `PortTray` |
-| High fit | Global quick-search palette (`⌃⌘P` / `⌥⌘P`) | `PortRadar`, `PortGuard`, `Portlivo` |
-| High fit | Smart framework & active Git-branch tagging | `PortRadar`, `PortKiller`, `Portlivo` |
-| High fit | Pinned port watchlist (`:3000`, `:5173`, `:8000`) | `PortRadar` |
-| High fit | HTTP/TCP readiness health checks & auto-restart policies | `process-compose`, `Portlivo` |
-| Optional | Docker containers & Homebrew services view | `PortKiller`, `ServBay` |
-| Optional | Companion CLI + Homebrew Cask distribution | `PortRadar`, `Portlivo` |
-| Optional | Read-only MCP server for AI coding agents | `Portlivo`, `process-compose` |
-| Optional | Local `.local` domains & HTTPS reverse proxy | `LocalCan`, `Laravel Herd` |
-| Optional | Desktop notifications on crash or port conflict | `PortKiller` |
+| Candidate | Reference apps |
+| --- | --- |
+| Adaptive polling and `libproc` evaluation | `PortTray`, `PortGuard` |
+| Global access and searchable actions | `PortRadar`, `PortGuard`, `Portlivo`, `Ports` |
+| Framework, worktree and launch attribution | `PortRadar`, `Portlivo`, `TidyPorts` |
+| Pinned port watchlist and notifications | `PortRadar`, both `PortKiller` projects |
+| HTTP/log readiness, recent exits and bounded restart policies | `process-compose`, `dekit`, `Portlivo` |
+| Docker/Homebrew service controls | `PortKiller` (gupsammy), `Portlivo` |
+| CLI, Homebrew cask and read-only MCP | `localhost`, `PortRadar`, `Portlivo`, `process-compose` |
+| Named local HTTPS URLs | `LocalCan`, `Laravel Herd`, `Portless` |
