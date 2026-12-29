@@ -10,7 +10,7 @@ The comparison uses [the similar-apps research](docs/similar-apps.md) and three 
 - **◐ Partial overlap** — Similar apps cover part of the workflow, while DevDock extends or combines it.
 - **★ DevDock focus** — A workflow whose exact form was not confirmed in the compared apps.
 
-> **Stage:** Idea & planning. No implementation code is written until Doğukan explicitly approves moving to implementation.
+> **Stage:** MVP implementation. The first slice covers manually configured services, managed start/stop, TCP conflict handling and opt-in environment files. See the [README](README.md) for current coverage.
 
 ## Feature Overview & Similar-Apps Comparison
 

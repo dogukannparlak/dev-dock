@@ -47,6 +47,19 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
     public var portEnvVar: String
     public var environment: [String: String]
     public var autoOpenURL: Bool
+    public var kind: Kind
+    public var injectPort: Bool
+    public var loadEnvironmentFiles: Bool
+    public var startupTimeout: Int
+
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case service
+        case job
+    }
+
+    public var canOverridePort: Bool {
+        kind == .service && (injectPort || command.contains("{PORT}"))
+    }
 
     public init(
         id: UUID = UUID(),
@@ -57,7 +70,11 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         portOverride: Int? = nil,
         portEnvVar: String = "PORT",
         environment: [String: String] = [:],
-        autoOpenURL: Bool = false
+        autoOpenURL: Bool = false,
+        kind: Kind = .service,
+        injectPort: Bool = true,
+        loadEnvironmentFiles: Bool = false,
+        startupTimeout: Int = 30
     ) {
         self.id = id
         self.name = name
@@ -68,6 +85,10 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         self.portEnvVar = portEnvVar
         self.environment = environment
         self.autoOpenURL = autoOpenURL
+        self.kind = kind
+        self.injectPort = injectPort
+        self.loadEnvironmentFiles = loadEnvironmentFiles
+        self.startupTimeout = startupTimeout
     }
 
     /// Kullanılacak etkin port: özel port varsa onu, yoksa varsayılan portu döner.
@@ -84,6 +105,7 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, name, command, relativeWorkingDirectory
         case defaultPort, portOverride, portEnvVar, environment, autoOpenURL
+        case kind, injectPort, loadEnvironmentFiles, startupTimeout
     }
 
     public init(from decoder: Decoder) throws {
@@ -97,22 +119,9 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         self.portEnvVar = try container.decodeIfPresent(String.self, forKey: .portEnvVar) ?? "PORT"
         self.environment = try container.decodeIfPresent([String: String].self, forKey: .environment) ?? [:]
         self.autoOpenURL = try container.decodeIfPresent(Bool.self, forKey: .autoOpenURL) ?? false
-    }
-}
-
-/// Bir servisin anlık çalışma durumu.
-public enum ServiceRuntimeState: Equatable, Sendable {
-    case stopped
-    case starting
-    case running(pid: Int32, port: Int?)
-    case failed(exitCode: Int32)
-
-    public var isActive: Bool {
-        switch self {
-        case .starting, .running:
-            return true
-        case .stopped, .failed:
-            return false
-        }
+        self.kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .service
+        self.injectPort = try container.decodeIfPresent(Bool.self, forKey: .injectPort) ?? true
+        self.loadEnvironmentFiles = try container.decodeIfPresent(Bool.self, forKey: .loadEnvironmentFiles) ?? false
+        self.startupTimeout = try container.decodeIfPresent(Int.self, forKey: .startupTimeout) ?? 30
     }
 }

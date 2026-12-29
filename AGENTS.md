@@ -8,20 +8,21 @@ DevDock is a native macOS app (main window + menu bar) for defining local projec
 
 ## Repository layout
 
-- `future.md` — Planned feature set (idea & planning phase)
+- `future.md` — MVP behavior and follow-on features
 - `docs/` — Architecture and technical docs (`ARCHITECTURE.md`, `ARCHITECTURE.tr.md`)
 - `tr/` — Turkish counterparts (`tr/future.tr.md`, `tr/AGENTS.tr.md`); root also holds `README.tr.md`
-- `Sources/` — Minimal Swift 6 scaffold (`DevDockCore/`, `DevDock/`)
-- `Tests/` — Minimal Swift Testing target (`DevDockCoreTests/`)
+- `Sources/` — Swift 6 runtime modules in `DevDockCore/` and workspace/SwiftUI in `DevDock/`
+- `Tests/` — Swift Testing target and real-process integration tests (`DevDockCoreTests/`)
 - `Package.swift`, `VERSION` — Swift Package manifest and single source of truth for version
 
 ## Project phase & commands
 
-- **Current phase (Idea & planning):** Do not write new application code or expand `Sources/`/`Tests/` until Doğukan explicitly says "uygulayalım"; only update planning and documentation files.
+- **Current phase:** MVP implementation authorized by Doğukan on 2026-12-29. Follow [future.md](future.md) and keep the first slice focused on service lifecycle, TCP conflicts and environment resolution.
 - Runtime / tools: macOS 15+ (Liquid Glass on macOS 26+), Swift 6 (`Package.swift`)
 - Build: `swift build`
 - Run: `swift run DevDock`
 - Test: `swift test`
+- Lint: `swiftlint lint --no-cache Sources Tests Package.swift`
 
 ## Project skills
 
@@ -30,7 +31,7 @@ DevDock is a native macOS app (main window + menu bar) for defining local projec
 
 ## Working rules
 
-- Keep changes surgical and scoped; avoid unnecessary abstractions and justify new dependencies.
+- Keep process ownership, TCP inspection and environment resolution in separate modules. Keep SwiftUI views independent of OS process and socket APIs. Justify any new dependency.
 - Verify with real build, test, lint, and local link checks before claiming completion; report anything unverified.
 - Update related docs (`README`, `future.md`, `docs/`, `CHANGELOG`) and bilingual counterparts in the same change; run `agents-md` after structural changes.
 - Use English identifiers in code and Turkish comments when needed. Communicate with Doğukan in Turkish, avoid "sen/ben" (use "Doğukan" and the agent's name), question assumptions, and state uncertainty explicitly.
@@ -40,7 +41,6 @@ DevDock is a native macOS app (main window + menu bar) for defining local projec
 ## Gotchas / Do not touch
 
 - `.build/`, `.swiftpm/`, `DerivedData/` — Generated build artifacts; never commit or edit manually.
-- `Sources/` and `Tests/` — Frozen until Doğukan explicitly approves moving from planning to implementation.
 
 ## Git and file changes
 

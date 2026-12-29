@@ -8,20 +8,21 @@ DevDock, yerel geliştirme projelerinin çalıştırma kurallarını tek yerden 
 
 ## Depo düzeni
 
-- `future.md` — Planlanan özellik kümesi (fikir ve planlama aşaması)
+- `future.md` — MVP davranışları ve sonraki aşama özellikleri
 - `docs/` — Mimari ve teknik belgeler (`ARCHITECTURE.md`, `ARCHITECTURE.tr.md`)
 - `tr/` — Türkçe eşler (`tr/future.tr.md`, `tr/AGENTS.tr.md`); kökte ayrıca `README.tr.md` bulunur
-- `Sources/` — Asgari Swift 6 iskeleti (`DevDockCore/`, `DevDock/`)
-- `Tests/` — Asgari Swift Testing hedefi (`DevDockCoreTests/`)
+- `Sources/` — `DevDockCore/` altında Swift 6 çalışma modülleri, `DevDock/` altında çalışma alanı ve SwiftUI
+- `Tests/` — Swift Testing hedefi ve gerçek süreç entegrasyon testleri (`DevDockCoreTests/`)
 - `Package.swift`, `VERSION` — Swift Package tanımı ve tek sürüm kaynağı
 
 ## Proje aşaması ve komutlar
 
-- **Mevcut aşama (Fikir ve planlama):** Doğukan açıkça "uygulayalım" demedikçe yeni uygulama kodu yazılmaz ve `Sources/`/`Tests/` genişletilmez; yalnız planlama ve dokümantasyon dosyaları güncellenir.
+- **Mevcut aşama:** Doğukan 2026-12-29 tarihinde MVP uygulamasını onayladı. [Özellik planını](future.tr.md) izle. İlk dilimin kapsamı servis yaşam döngüsü, TCP çakışmaları ve ortam çözümlemesidir.
 - Çalışma zamanı / araçlar: macOS 15+ (macOS 26+ üzerinde Liquid Glass), Swift 6 (`Package.swift`)
 - Derleme: `swift build`
 - Çalıştırma: `swift run DevDock`
 - Test: `swift test`
+- Lint: `swiftlint lint --no-cache Sources Tests Package.swift`
 
 ## Proje skill’leri
 
@@ -30,7 +31,7 @@ DevDock, yerel geliştirme projelerinin çalıştırma kurallarını tek yerden 
 
 ## Çalışma kuralları
 
-- Değişiklikler istenen kapsamda ve cerrahi tutulur; gereksiz soyutlama yapılmaz, yeni bağımlılık gerekçelendirilir.
+- Süreç sahipliğini, TCP denetimini ve ortam çözümlemesini ayrı modüllerde tut. SwiftUI görünümlerini işletim sisteminin süreç ve soket API’lerinden bağımsız tut. Yeni bağımlılığı gerekçelendir.
 - Tamamlandı demeden önce gerçek derleme, test, lint ve yerel bağlantı doğrulaması yapılır; doğrulanamayanlar açıkça bildirilir.
 - İlgili belgeler (`README`, `future.md`, `docs/`, `CHANGELOG`) ve iki dilli eşleri aynı değişiklikte güncellenir; yapısal değişikliklerden sonra `agents-md` çalıştırılır.
 - Kodda İngilizce tanımlayıcılar ve gerektiğinde Türkçe yorumlar kullanılır. Doğukan ile iletişim Türkçedir; "sen/ben" kullanılmaz ("Doğukan" ve ajanın adı kullanılır), varsayımlar sorgulanır ve emin olunmayan yerde bu açıkça belirtilir.
@@ -40,7 +41,6 @@ DevDock, yerel geliştirme projelerinin çalıştırma kurallarını tek yerden 
 ## Bilinen tuzaklar / Dokunulmayacak alanlar
 
 - `.build/`, `.swiftpm/`, `DerivedData/` — Otomatik üretilen derleme çıktıları; elle düzenlenmez ve Git’e eklenmez.
-- `Sources/` ve `Tests/` — Doğukan planlamadan uygulamaya geçişi açıkça onaylayana kadar dondurulmuştur.
 
 ## Git ve dosya değişiklikleri
 

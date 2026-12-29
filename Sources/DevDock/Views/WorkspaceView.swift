@@ -1,0 +1,108 @@
+import DevDockCore
+import SwiftUI
+
+struct WorkspaceView: View {
+    @Bindable var model: WorkspaceModel
+    @State private var selection: UUID?
+    @State private var editedRule: ServiceRule?
+    @State private var stopProject: ProjectDefinition?
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selection) {
+                ForEach(model.projects) { project in
+                    Label(project.name, systemImage: "folder")
+                        .tag(project.id)
+                }
+            }
+            .navigationTitle(L10n.text("Projects"))
+            .navigationSplitViewColumnWidth(min: 170, ideal: 220)
+            .toolbar {
+                Button(L10n.text("Add Project"), systemImage: "folder.badge.plus", action: addProject)
+            }
+        } detail: {
+            if let project = model.projects.first(where: { $0.id == selection }) {
+                projectDetail(project)
+                    .id(project.id)
+                    .sheet(item: $editedRule) { rule in
+                        RuleEditor(rule: rule, project: project, model: model)
+                    }
+            } else {
+                ContentUnavailableView {
+                    Label(L10n.text("Projects"), systemImage: "folder")
+                } actions: {
+                    Button(L10n.text("Add Project"), action: addProject)
+                }
+            }
+        }
+        .onAppear { if selection == nil { selection = model.projects.first?.id } }
+        .sheet(item: $model.conflict) { _ in
+            ConflictView(model: model)
+                .interactiveDismissDisabled(model.isResolvingPort)
+        }
+        .alert(L10n.text("DevDock"), isPresented: messagePresented) {
+            Button(L10n.text("OK")) { model.message = nil }
+        } message: {
+            Text(model.message ?? "")
+        }
+        .confirmationDialog(
+            L10n.text("Stop all managed services?"),
+            isPresented: Binding(get: { stopProject != nil }, set: { if !$0 { stopProject = nil } }),
+            titleVisibility: .visible, presenting: stopProject
+        ) { project in
+            Button(L10n.text("Stop All"), role: .destructive) {
+                Task { await model.stopAll(projectID: project.id) }
+            }
+        } message: { project in
+            let names = project.services
+                .filter { model.snapshot(project: project, rule: $0).state.isActive }
+                .map(\.name)
+            Text(names.joined(separator: ", "))
+        }
+    }
+
+    private var messagePresented: Binding<Bool> {
+        Binding(get: { model.message != nil && model.conflict == nil }, set: { if !$0 { model.message = nil } })
+    }
+
+    private func addProject() {
+        if let id = model.addProject() { selection = id }
+    }
+
+    private func projectDetail(_ project: ProjectDefinition) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(project.rootPath)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                ForEach(project.services) { rule in
+                    ServiceCard(project: project, rule: rule, model: model) { editedRule = rule }
+                }
+                if project.services.isEmpty {
+                    Button(L10n.text("Add Service"), systemImage: "plus") { addService() }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 980)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle(project.name)
+        .toolbar {
+            if model.stackProjectID == project.id {
+                Button(L10n.text("Cancel Startup")) { model.cancelStack() }
+            } else {
+                Button(L10n.text("Start All"), systemImage: "play.circle") { model.startStack(project: project) }
+                    .disabled(project.services.isEmpty || model.stackProjectID != nil || model.conflict != nil
+                              || !model.canStart(projectID: project.id))
+            }
+            Button(L10n.text("Stop All"), systemImage: "stop.circle") { stopProject = project }
+                .disabled(!project.services.contains { model.snapshot(project: project, rule: $0).state.isActive }
+                          && model.stackProjectID != project.id)
+            Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
+        }
+    }
+
+    private func addService() {
+        editedRule = ServiceRule(name: "", command: "")
+    }
+}

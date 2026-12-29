@@ -10,7 +10,7 @@ Karşılaştırma, [benzer uygulamalar araştırmasını](similar-apps.tr.md) ve
 - **◐ Kısmi örtüşme** — Benzer uygulamalar akışın bir bölümünü kapsar; DevDock bunu genişletir veya birleştirir.
 - **★ DevDock odağı** — Karşılaştırılan uygulamalarda aynı biçimi doğrulanamayan iş akışı.
 
-> **Aşama:** Fikir ve planlama. Doğukan açıkça "uygulayalım" demedikçe uygulama kodu yazılmaz.
+> **Aşama:** MVP uygulaması. İlk dilim elle tanımlanan servisleri, yönetilen başlatma/durdurmayı, TCP çakışmalarını ve isteğe bağlı ortam dosyalarını kapsar. Güncel kapsam [README](../README.tr.md) dosyasındadır.
 
 ## Özellik Özeti ve Benzer Uygulama Karşılaştırması
 

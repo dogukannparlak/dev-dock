@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cross-referenced every planned feature in `future.md` and `tr/future.tr.md` against `docs/similar-apps.md` / `tr/similar-apps.tr.md` with overlap markers (`✓`, `◐`, `★`), expanded "what it solves / how it works" explanations, and added a summary table of remaining candidate features.
 
 ### Added
+- First MVP slice with modular service supervision, TCP conflict handling, opt-in dotenv resolution, masked output, and a shared workspace/menu bar runtime.
 - Bilingual competitor research and similar apps reference (`docs/similar-apps.md`, `tr/similar-apps.tr.md`) with candidate features for DevDock.
 - Detailed feature specifications in `future.md` and `tr/future.tr.md` (multi-service rules, port override/conflict guard, external `lsof` detection, process-group clean shutdown, menu bar controls, profiles/stacks, shortcuts & project scanner).
 - Standardized bilingual agent instructions (`AGENTS.md`, `tr/AGENTS.tr.md`) and `CLAUDE.md` pointer via `agents-md` skill.

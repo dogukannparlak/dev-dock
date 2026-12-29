@@ -1,0 +1,224 @@
+import AppKit
+import DevDockCore
+import Foundation
+import Observation
+
+@MainActor @Observable
+final class WorkspaceModel {
+    private(set) var projects: [ProjectDefinition] = []
+    private(set) var snapshots: [ServiceRunKey: ServiceSnapshot] = [:]
+    var stackProjectID: UUID?
+    private(set) var isQuitting = false
+    private(set) var isResolvingPort = false
+    private var stoppingProjects: Set<UUID> = []
+    private var restartingServices: Set<ServiceRunKey> = []
+    var conflict: LaunchRequest.Conflict?
+    var message: String?
+    let supervisor = ServiceSupervisor()
+    private let store = WorkspaceStore()
+    private var loaded = false
+    @ObservationIgnored private var monitorTask: Task<Void, Never>?
+    @ObservationIgnored var stackTask: Task<Void, Never>?
+    @ObservationIgnored var stackGeneration = UUID()
+
+    init() {
+        do {
+            projects = try store.load()
+            loaded = true
+        } catch {
+            message = L10n.text("Saved projects could not be read. The file was left intact.")
+        }
+        monitorTask = Task { [weak self, supervisor] in
+            while !Task.isCancelled {
+                let next = await supervisor.refresh()
+                guard self != nil else { return }
+                if self?.snapshots != next { self?.snapshots = next }
+                try? await Task.sleep(for: .milliseconds(350))
+            }
+        }
+    }
+
+    func snapshot(project: ProjectDefinition, rule: ServiceRule) -> ServiceSnapshot {
+        snapshots[key(project: project, rule: rule)] ?? ServiceSnapshot()
+    }
+
+    func addProject() -> UUID? {
+        guard loaded else { return nil }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let directory = panel.url else { return nil }
+        let root = directory.standardizedFileURL.resolvingSymlinksInPath()
+        if let existing = projects.first(where: { $0.rootPath == root.path }) { return existing.id }
+        let project = ProjectDefinition(name: root.lastPathComponent, rootPath: root.path)
+        return save(projects + [project]) ? project.id : nil
+    }
+
+    func saveRule(_ rule: ServiceRule, projectID: UUID) -> Bool {
+        guard let index = projects.firstIndex(where: { $0.id == projectID }) else { return false }
+        var updated = projects
+        if let ruleIndex = updated[index].services.firstIndex(where: { $0.id == rule.id }) {
+            updated[index].services[ruleIndex] = rule
+        } else {
+            updated[index].services.append(rule)
+        }
+        return save(updated)
+    }
+
+    func refreshSnapshots() async {
+        snapshots = await supervisor.refresh()
+    }
+
+    private func save(_ updated: [ProjectDefinition]) -> Bool {
+        guard loaded else { return false }
+        do {
+            try store.save(updated)
+            projects = updated
+            return true
+        } catch {
+            message = L10n.text("Projects could not be saved.")
+            return false
+        }
+    }
+
+    func start(project: ProjectDefinition, rule: ServiceRule, port: Int? = nil) async {
+        await launch(LaunchRequest(project: project, rule: rule, port: port))
+    }
+
+    private func launch(_ request: LaunchRequest) async {
+        guard canStart(projectID: request.project.id), !Task.isCancelled else { return }
+        do {
+            _ = try await begin(request)
+        } catch {
+            snapshots = await supervisor.refresh()
+            show(error, request: request)
+        }
+    }
+
+    func canStart(projectID: UUID) -> Bool {
+        !isQuitting && !stoppingProjects.contains(projectID)
+    }
+
+    func isRestarting(project: ProjectDefinition, rule: ServiceRule) -> Bool {
+        restartingServices.contains(key(project: project, rule: rule))
+    }
+
+    func begin(_ request: LaunchRequest) async throws -> ServiceSnapshot {
+        let value = try await supervisor.start(project: request.project, rule: request.rule, port: request.port)
+        snapshots[key(project: request.project, rule: request.rule)] = value
+        return value
+    }
+
+    func show(_ error: Error, request: LaunchRequest) {
+        if case LaunchError.portOccupied(let occupied) = error, conflict == nil {
+            conflict = LaunchRequest.Conflict(request: request, occupied: occupied)
+        } else if !(error is CancellationError) {
+            message = L10n.error(error)
+        }
+    }
+
+    func resolve(_ current: LaunchRequest.Conflict, port: Int) {
+        guard conflict?.id == current.id else { return }
+        var request = current.request
+        request.port = port
+        conflict = nil
+        continueLaunch(request)
+    }
+
+    func stopHolder(_ current: LaunchRequest.Conflict) async {
+        guard conflict?.id == current.id, !isResolvingPort, !isQuitting else { return }
+        isResolvingPort = true
+        defer { isResolvingPort = false }
+        do {
+            let available = try await supervisor.freePort(current.occupied, force: current.force)
+            guard conflict?.id == current.id, !isQuitting else { return }
+            if available {
+                conflict = nil
+                continueLaunch(current.request)
+            } else {
+                conflict?.force = true
+            }
+        } catch {
+            conflict = nil
+            message = L10n.error(error)
+        }
+    }
+
+    private func continueLaunch(_ request: LaunchRequest) {
+        if request.rules.count > 1 {
+            startStack(request)
+        } else {
+            Task { await launch(request) }
+        }
+    }
+
+    func stop(project: ProjectDefinition, rule: ServiceRule) async {
+        do {
+            try await supervisor.stop(key(project: project, rule: rule))
+            snapshots = await supervisor.refresh()
+        } catch {
+            message = L10n.error(error)
+        }
+    }
+
+    func restart(project: ProjectDefinition, rule: ServiceRule) async {
+        let key = key(project: project, rule: rule)
+        guard canStart(projectID: project.id), restartingServices.insert(key).inserted else { return }
+        defer { restartingServices.remove(key) }
+        let port = snapshot(project: project, rule: rule).requestedPort
+        do {
+            try await supervisor.stop(key)
+            try await waitUntilStopped([key])
+            let override = port == rule.effectivePort ? nil : port
+            await start(project: project, rule: rule, port: override)
+        } catch {
+            message = L10n.error(error)
+        }
+    }
+
+    func clearOutput(project: ProjectDefinition, rule: ServiceRule) async {
+        let key = key(project: project, rule: rule)
+        await supervisor.clearOutput(key)
+        snapshots = await supervisor.refresh()
+    }
+
+    func stopAll(projectID: UUID? = nil) async {
+        let all = projectID == nil
+        if let projectID, !stoppingProjects.insert(projectID).inserted { return }
+        defer { if let projectID { stoppingProjects.remove(projectID) } }
+        if all || stackProjectID == projectID { cancelStack() }
+        if all || conflict?.request.project.id == projectID { conflict = nil }
+        let keys = await supervisor.activeKeys(projectID: projectID)
+        for key in keys {
+            do {
+                try await supervisor.stop(key)
+                try await waitUntilStopped([key])
+            } catch {
+                message = L10n.error(error)
+            }
+        }
+    }
+
+    private func waitUntilStopped(_ keys: [ServiceRunKey]) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(6))
+        repeat {
+            snapshots = await supervisor.refresh()
+            if keys.allSatisfy({ snapshots[$0]?.state.isActive != true }) { return }
+            try await Task.sleep(for: .milliseconds(200))
+        } while ContinuousClock.now < deadline
+        throw LaunchError.processStopFailed
+    }
+
+    func prepareToQuit() async -> Bool {
+        isQuitting = true
+        await stopAll()
+        let active = await supervisor.activeKeys()
+        isQuitting = false
+        return active.isEmpty
+    }
+
+    func key(project: ProjectDefinition, rule: ServiceRule) -> ServiceRunKey {
+        ServiceRunKey(projectID: project.id, serviceID: rule.id)
+    }
+}

@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DevDock",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v15)
     ],
@@ -16,7 +17,8 @@ let package = Package(
         ),
         .executableTarget(
             name: "DevDock",
-            dependencies: ["DevDockCore"]
+            dependencies: ["DevDockCore"],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "DevDockCoreTests",
