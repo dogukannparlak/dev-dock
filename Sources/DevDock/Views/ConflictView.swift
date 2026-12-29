@@ -13,12 +13,12 @@ struct ConflictView: View {
     var body: some View {
         if let current = model.conflict {
             VStack(alignment: .leading, spacing: 14) {
-                Text("\(L10n.text("TCP port in use")) · \(current.occupied.port)")
+                Text(verbatim: "\(L10n.text("TCP port in use")) · \(current.occupied.port)")
                     .font(.title2)
                 Text(current.request.rule.name).foregroundStyle(.secondary)
                 ForEach(Array(current.occupied.listeners.enumerated()), id: \.offset) { _, listener in
                     VStack(alignment: .leading) {
-                        Text("\(listener.command) · PID \(listener.pid) · \(listener.address)")
+                        Text(verbatim: "\(listener.command) · PID \(listener.pid) · \(listener.address)")
                         if let path = listener.executablePath {
                             Text(path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                         }

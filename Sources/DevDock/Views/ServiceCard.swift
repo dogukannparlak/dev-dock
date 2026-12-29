@@ -11,12 +11,16 @@ struct ServiceCard: View {
     @State private var showsLog = false
 
     private var snapshot: ServiceSnapshot { model.snapshot(project: project, rule: rule) }
+    private var displayedPort: Int? {
+        snapshot.state.isActive ? snapshot.requestedPort : rule.effectivePort
+    }
 
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 10) {
-                if let requested = snapshot.requestedPort ?? rule.effectivePort {
-                    Text("\(L10n.text("Requested port")) · \(requested)")
+                if let displayedPort {
+                    let label = L10n.text(snapshot.state.isActive ? "Requested port" : "Configured port")
+                    Text(verbatim: "\(label) · \(displayedPort)")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(Array(Set(snapshot.listeners.map(\.address))).sorted(), id: \.self) { address in

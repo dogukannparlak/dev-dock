@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Service cards show the configured port after a temporary run stops. Port numbers and PIDs display without digit grouping.
+
 ### Changed
 - Revised the bilingual feature plan with verified competitor overlap and MVP rules for service lifecycle, TCP port ownership and environment resolution.
 - Rechecked the bilingual competitor comparison against primary sources, corrected overlap ratings, and added Portless, productdevbook’s PortKiller, and additional candidate features.

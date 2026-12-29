@@ -7,6 +7,7 @@
 "Choose a working directory inside the project." = "Proje içinde bir çalışma dizini seçin.";
 "Clear" = "Temizle";
 "Completed" = "Tamamlandı";
+"Configured port" = "Tanımlı port";
 "Confirm downstream configuration" = "Sonraki servislerin ayarlarını doğrula";
 "Copy Output" = "Çıktıyı Kopyala";
 "Could not load environment file" = "Ortam dosyası yüklenemedi";
