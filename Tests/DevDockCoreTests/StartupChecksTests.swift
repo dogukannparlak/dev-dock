@@ -82,3 +82,17 @@ func workerReadiness() async throws {
     let final = try await waitForSnapshot(supervisor, key: key) { !$0.state.isActive }
     #expect(final.error == .startupTimedOut)
 }
+
+@Test("OutputDiagnostic detects Docker daemon, refused dependency port, and missing modules")
+func outputDiagnosticsDetectCommonFailures() {
+    let docker = "failed to connect to the docker API at unix:///Users/u/.orbstack/run/docker.sock"
+    #expect(OutputDiagnostic.detect(in: docker) == .dockerDaemonUnavailable)
+
+    let db = "connection to server at \"127.0.0.1\", port 5433 failed: Connection refused"
+    #expect(OutputDiagnostic.detect(in: db) == .connectionRefused(":5433"))
+
+    let missing = "ModuleNotFoundError: No module named 'fastapi'"
+    #expect(OutputDiagnostic.detect(in: missing) == .missingDependency)
+
+    #expect(OutputDiagnostic.detect(in: "Uvicorn running on https://127.0.0.1:8000") == nil)
+}

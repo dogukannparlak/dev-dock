@@ -230,3 +230,8 @@
 "Reload devdock.json" = "devdock.json Yenile";
 "No devdock.json found in this project." = "Bu projede devdock.json bulunamadı.";
 "devdock.json is already in sync." = "devdock.json zaten güncel.";
+"Docker / OrbStack is not running. Start it first." = "Docker / OrbStack çalışmıyor; önce uygulamayı açın.";
+"Dependent service refused connection" = "Bağımlı servise bağlanılamadı";
+"Dependent service refused connection." = "Bağımlı servise bağlanılamadı.";
+"Port is already in use by another process." = "Port başka bir süreç tarafından kullanılıyor.";
+"Missing dependency or virtual environment." = "Eksik paket veya sanal ortam; bağımlılıkları kurun.";

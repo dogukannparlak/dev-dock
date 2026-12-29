@@ -44,11 +44,17 @@ extension ServiceRule {
     }
 }
 
+enum ReadinessResult: Equatable {
+    case waiting
+    case ready(ServiceHealth)
+}
+
 struct StartupChecks {
     let path: String?
     let preferHTTPS: Bool
     private var marker: String?
     private var probe: LocalProbe?
+    private var nextProbeAt: ContinuousClock.Instant?
 
     init(rule: ServiceRule) {
         path = rule.readinessPath
@@ -56,15 +62,29 @@ struct StartupChecks {
         marker = rule.readinessLog
     }
 
-    mutating func ready(output: String, port: Int?) -> Bool {
-        if let marker, !output.contains(marker) { return false }
+    mutating func ready(output: String, port: Int?, now: ContinuousClock.Instant) -> ReadinessResult {
+        if let marker, !output.contains(marker) { return .waiting }
         marker = nil
-        guard let path else { return true }
-        guard let port else { return false }
-        if let probe, probe.result == nil { return false }
-        if probe?.result == true { return true }
+        guard let path else { return .ready(.unknown) }
+        guard let port else { return .waiting }
+        if let probe {
+            guard let result = probe.result else { return .waiting }
+            switch result {
+            case .healthy:
+                return .ready(.healthy)
+            case .degraded(let code):
+                // Sunucu HTTP/HTTPS yanıtı veriyor (ör. 503 degraded DB yok);
+                // arayüz erişilebilir olduğundan servisi çalışıyor + Sorunlu olarak işaretle.
+                return .ready(.degraded(code))
+            case .unknown:
+                self.probe = nil
+                nextProbeAt = now.advanced(by: .seconds(1))
+                return .waiting
+            }
+        }
+        if let nextProbeAt, now < nextProbeAt { return .waiting }
         probe = LocalProbe(port: port, path: path, preferHTTPS: preferHTTPS)
-        return false
+        return .waiting
     }
 
     func cancel() { probe?.task.cancel() }
@@ -73,20 +93,20 @@ struct StartupChecks {
 private final class LocalProbe: Sendable {
     private let status = ProbeStatus()
     let task: Task<Void, Never>
-    var result: Bool? { status.value.withLock { $0 } }
+    var result: ServiceHealth? { status.value.withLock { $0 } }
 
     init(port: Int, path: String, preferHTTPS: Bool) {
         task = Task { [status] in
             let health = await LoopbackEndpointProbe.checkHealth(
                 port: port, path: path, preferHTTPS: preferHTTPS
             )
-            status.value.withLock { $0 = (health == .healthy) }
+            status.value.withLock { $0 = health }
         }
     }
 }
 
 private final class ProbeStatus: Sendable {
-    let value = Mutex<Bool?>(nil)
+    let value = Mutex<ServiceHealth?>(nil)
 }
 
 public enum WebInterfaceHeuristic {

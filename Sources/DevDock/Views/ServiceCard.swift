@@ -67,6 +67,11 @@ struct ServiceCard: View {
                     Text(address).font(.body.monospaced()).textSelection(.enabled)
                 }
                 ServiceDiagnostics(snapshot: snapshot, inventory: model.ports.inventory)
+                if let diagnostic = OutputDiagnostic.detect(in: snapshot.output) {
+                    Label(diagnosticText(diagnostic), systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                }
                 if let error = snapshot.error {
                     Text(L10n.error(error)).foregroundStyle(.red)
                 }
@@ -176,6 +181,22 @@ struct ServiceCard: View {
             Button(L10n.text("Cancel"), role: .cancel) {}
         } message: {
             Text(rule.name)
+        }
+    }
+
+    private func diagnosticText(_ diagnostic: OutputDiagnostic) -> String {
+        switch diagnostic {
+        case .dockerDaemonUnavailable:
+            return L10n.text("Docker / OrbStack is not running. Start it first.")
+        case .connectionRefused(let endpoint):
+            if let endpoint {
+                return "\(L10n.text("Dependent service refused connection")) (\(endpoint))."
+            }
+            return L10n.text("Dependent service refused connection.")
+        case .addressInUse:
+            return L10n.text("Port is already in use by another process.")
+        case .missingDependency:
+            return L10n.text("Missing dependency or virtual environment.")
         }
     }
 

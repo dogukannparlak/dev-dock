@@ -180,15 +180,25 @@ public actor ServiceSupervisor {
                 return
             }
             if let ownListener = holders.first(where: { $0.identity?.group == run.group.pid }) {
-                if snapshot.state != .starting || run.readiness.ready(output: snapshot.output, port: port) {
+                if snapshot.state != .starting {
                     snapshot.state = .running(pid: ownListener.pid, port: ownListener.port)
+                    updateEndpointProbes(&run, snapshot: &snapshot, port: ownListener.port, now: now)
+                } else if case .ready(let initialHealth) = run.readiness.ready(
+                    output: snapshot.output, port: port, now: now
+                ) {
+                    snapshot.state = .running(pid: ownListener.pid, port: ownListener.port)
+                    if initialHealth != .unknown {
+                        snapshot.health = initialHealth
+                        run.nextHealthCheck = now.advanced(by: .seconds(5))
+                    }
                     updateEndpointProbes(&run, snapshot: &snapshot, port: ownListener.port, now: now)
                 }
             } else if case .running = snapshot.state {
                 snapshot.state = .running(pid: run.group.pid, port: nil)
             }
         }
-        if run.port == nil, snapshot.state == .starting, run.readiness.ready(output: snapshot.output, port: nil) {
+        if run.port == nil, snapshot.state == .starting,
+           case .ready = run.readiness.ready(output: snapshot.output, port: nil, now: now) {
             snapshot.state = .running(pid: run.group.pid, port: nil)
         }
         let requiresReadiness = snapshot.state == .starting || run.kind == .job
