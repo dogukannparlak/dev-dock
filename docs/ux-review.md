@@ -104,8 +104,59 @@ The MVP core (process-group management, `.env` loading, TCP conflict guard, reda
 
 ---
 
-## Suggested Implementation Order
+## Phased Implementation Plan
 
-1. **Quick wins (low risk, high UX payoff):** Full-row `Output` toggle (#3), `PortListView` stable `ForEach` ID + search + browser launch (#4), `CommandPalette` deterministic IDs + keyboard navigation (#12), command display on `ServiceCard` (#14), toolbar `+` menu (#8).
-2. **Core management gaps:** Project/service deletion and reordering (#1), native macOS `Settings` (`⌘,`) window + wired updates (#2, #13).
-3. **Smart flows:** Opt-in nearest free port (#5), web-UI-aware browser launcher (#6), sidebar status + search (#7), resizable console & copy feedback (#9, #10, #11).
+Each phase is scoped as an independent commit/milestone. Time estimates are for the implementing agent; each phase ends with `swift build`, `swift test`, `swiftlint lint --no-cache Sources Tests Package.swift`, and checkbox updates in `future.md` / `tr/future.tr.md`.
+
+### Phase 1 — Quick Wins & SwiftUI Bug Fixes *(~8–12 min)*
+- **Findings covered:** #3, #4 (search & identity bug), #8, #12, #14
+- **Files:** `ServiceCard.swift`, `PortListView.swift`, `CommandPalette.swift`, `WorkspaceView.swift`, `en.lproj` & `tr.lproj`
+- **Tasks:**
+  - [ ] Make the full `Output` header bar in `ServiceCard` clickable via `.contentShape(Rectangle())` (keeping `PinConsoleButton` independent).
+  - [ ] Display a single-line monospaced command summary (and relative working directory when set) on `ServiceCard`, readable even while running.
+  - [ ] Replace `ForEach(..., id: \.offset)` in `PortListView` with a stable key (`"\(listener.pid)-\(listener.address)"`) and add a live search field by port, command, or project.
+  - [ ] Use deterministic `Action.id` in `CommandPalette` and add arrow-key selection + `Enter` execution.
+  - [ ] Group `Add Project`, `Scan Workspace`, and `Import JSON` under a single `+` menu in the sidebar toolbar.
+- **Acceptance criteria:** Clicking anywhere on the `Output` bar toggles logs; `Ports` confirmation alerts stay bound to the right row across 2s refreshes; `⌘K` supports arrow-key navigation; build/test/lint pass.
+
+### Phase 2 — Workspace Management: Delete, Rename & Reorder *(~10–15 min)*
+- **Findings covered:** #1
+- **Files:** `WorkspaceModel.swift`, `WorkspaceView.swift`, `ServiceCard.swift`, `RuleEditor.swift`, `Tests/DevDockCoreTests/`, `en.lproj` & `tr.lproj`
+- **Tasks:**
+  - [ ] Add project removal, project rename, service deletion, and service reordering methods to `WorkspaceModel` (with active-service guard/stop handling).
+  - [ ] Add confirmed **Remove Project** and **Rename** to the sidebar context menu and project menu; clean up favorites and pinned consoles on removal.
+  - [ ] Add confirmed **Delete Service** and **Move Up / Move Down** controls on `ServiceCard` / `RuleEditor`.
+  - [ ] Add unit tests covering deletion and reordering persistence.
+- **Acceptance criteria:** Projects and services can be deleted and reordered from the UI without editing `projects.json`; `Start All` follows the updated order; active runs are protected from accidental deletion.
+
+### Phase 3 — Native macOS Settings (`⌘,`) & Update Wiring *(~12–18 min)*
+- **Findings covered:** #2, #13
+- **Files:** `DevDockApp.swift`, `Views/SettingsView.swift` *(new)*, `CommandPalette.swift`, `ProjectActions.swift`, `DiscoveryView.swift`, `Updates/`, `en.lproj` & `tr.lproj`
+- **Tasks:**
+  - [ ] Add a native `Settings` scene (`⌘,`) and `SettingsView` in `DevDockApp`.
+  - [ ] **General** tab: default editor picker (saving without launching the project), global port shortcut (`PortShortcut`), default port conflict policy.
+  - [ ] **Scan Roots** tab: add/remove `scannerRoots` (preserving default `~/Documents/Projects`).
+  - [ ] **Updates** tab: wire existing `GitHubUpdateClient` and `MacUpdateInstaller` into a "Check for Updates" + confirmed install UI.
+  - [ ] Simplify the shortcut picker out of `CommandPalette` and stop `Choose Editor` in `ProjectActions` from force-opening the editor.
+- **Acceptance criteria:** `⌘,` opens Settings; changing the editor does not launch the project; all settings persist across relaunches; update checks work from the UI.
+
+### Phase 4 — Smart Port Selection & Web UI Launcher *(~12–18 min)*
+- **Findings covered:** #4 (browser launch), #5, #6
+- **Files:** `ProjectRule.swift`, `ServiceSupervisor.swift`, `ListenerInventory.swift`, `RuleEditor.swift`, `ServiceCard.swift`, `ProjectActions.swift`, `PortListView.swift`, `WorkspaceModel.swift`, `Tests/DevDockCoreTests/`
+- **Tasks:**
+  - [ ] Add an opt-in per-service / global setting to automatically pick the nearest free port (`+1` via `ServiceSupervisor.nextFreePort`) when the default port is occupied, preserving explicit confirmation when downstream stack services exist.
+  - [ ] Add lightweight HTTP/web UI detection (or explicit `browserTemplate`) so non-HTTP TCP ports (databases, caches) do not show misleading browser links.
+  - [ ] Add per-row **Open in Browser** buttons in `PortListView` (`Managed`, `External`, `Pinned ports`) for web-capable listeners.
+  - [ ] Add a one-click project-level **Open** launcher in `ProjectActions` for the project's active web UI.
+  - [ ] Add real-process integration tests for nearest-free-port fallback and stack dependency confirmation.
+- **Acceptance criteria:** Occupied default ports automatically resolve to the nearest free port when opted in and display clearly on the card; web UIs launch in one click from both `Ports` and project header; non-HTTP ports hide browser links.
+
+### Phase 5 — Sidebar, Menu Bar & Console Ergonomics *(~10–15 min)*
+- **Findings covered:** #7, #9, #10, #11
+- **Files:** `WorkspaceView.swift`, `WorkspaceMenu.swift`, `ConsoleView.swift`, `ProjectActions.swift`, `ServiceCard.swift`, `en.lproj` & `tr.lproj`
+- **Tasks:**
+  - [ ] Add running count, error indicator, favorite badge, and `.searchable` filtering to sidebar project rows.
+  - [ ] Add brief visual confirmation on copy actions; replace modal `alert` for non-blocking messages with a dismissible inline banner (without dropping messages while `conflict` is active).
+  - [ ] Make the menu bar popover height content-fitted (with a max cap), add quick filtering, and reflect `.starting` services in `RunningBadge`.
+  - [ ] Add an **Expand / Collapse** toggle (e.g. `150 pt` ↔ `340 pt`) or draggable resize handle to `ConsoleView`.
+- **Acceptance criteria:** Workspaces with 20+ projects filter smoothly in both sidebar and menu bar; copy and info messages do not interrupt flow; console height adapts comfortably.

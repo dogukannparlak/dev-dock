@@ -107,8 +107,59 @@ MVP çekirdek yetenekleri (süreç grubu yönetimi, `.env` yükleme, port çakı
 
 ---
 
-## Önerilen Uygulama Sırası
+## Faz Faz Uygulama Planı
 
-1. **Hızlı kazanımlar (düşük risk, yüksek UX etkisi):** `Output` tam satır tıklama (#3), `PortListView` `ForEach` kimlik düzeltmesi + arama + tarayıcı yönlendirme (#4), `CommandPalette` deterministik ID + klavye seçimi (#12), servis kartında komut gösterimi (#14), toolbar `+` menüsü (#8).
-2. **Temel yönetim eksikleri:** Panelde proje/servis silme ve sıralama (#1), yerel macOS `Settings` (`⌘,`) penceresi ve güncelleme bağlantısı (#2, #13).
-3. **Akıllı akışlar:** Otomatik yakın boş port seçeneği (#5), web arayüzü algılamalı yönlendirici (#6), kenar çubuğu canlı durum + arama (#7), konsol boyutlandırma ve görsel geri bildirimler (#9, #10, #11).
+Her faz bağımsız bir commit/kilometre taşı olarak teslim edilebilir. Süre tahminleri işi uygulayacak ajan içindir; her faz sonunda `swift build`, `swift test` ve `swiftlint lint --no-cache Sources Tests Package.swift` çalıştırılır ve `tr/future.tr.md` / `future.md` kutucukları güncellenir.
+
+### Faz 1 — Hızlı Kazanımlar ve SwiftUI Hata Düzeltmeleri *(~8–12 dk)*
+- **Kapsanan bulgular:** #3, #4 (arama ve kimlik hatası), #8, #12, #14
+- **Etkilenen dosyalar:** `ServiceCard.swift`, `PortListView.swift`, `CommandPalette.swift`, `WorkspaceView.swift`, `en.lproj` & `tr.lproj`
+- **Görevler:**
+  - [ ] `ServiceCard` içindeki `Output` başlık satırını `.contentShape(Rectangle())` ile tam genişlikte tıklanabilir yap (`PinConsoleButton` bağımsız kalır).
+  - [ ] `ServiceCard` içinde komutun tek satırlık monospaced özetini ve varsa göreli çalışma dizinini göster (servis çalışırken de okunabilir).
+  - [ ] `PortListView` `ForEach` kimliğini `\.offset` yerine sabit `"\(listener.pid)-\(listener.address)"` yap; üst çubuğa port/komut/proje arama alanı ekle.
+  - [ ] `CommandPalette` içinde deterministik `Action.id` kullan ve yukarı/aşağı ok tuşlarıyla seçim + `Enter` desteği ekle.
+  - [ ] `WorkspaceView` sol sütun toolbar'ında `Add Project`, `Scan Workspace` ve `Import JSON` işlemlerini tek `+` menüsünde topla.
+- **Kabul ölçütü:** `Output` satırında herhangi bir yere tıklayınca konsol açılıp kapanır; `Ports` ekranı 2 sn'de bir yenilenirken açık onay penceresi satır değiştirmez; `⌘K` ok tuşlarıyla gezilebilir; tüm derleme/test/lint geçer.
+
+### Faz 2 — Panel Yönetimi: Silme, Yeniden Adlandırma ve Sıralama *(~10–15 dk)*
+- **Kapsanan bulgular:** #1
+- **Etkilenen dosyalar:** `WorkspaceModel.swift`, `WorkspaceView.swift`, `ServiceCard.swift`, `RuleEditor.swift`, `Tests/DevDockCoreTests/`, `en.lproj` & `tr.lproj`
+- **Görevler:**
+  - [ ] `WorkspaceModel` içine proje silme, proje yeniden adlandırma, servis silme ve servis sırası değiştirme metotları ekle (aktif servis varsa güvenli durdurma veya uyarı ile).
+  - [ ] Kenar çubuğu bağlam menüsüne ve proje menüsüne onaylı **Projeyi Kaldır** ve **Yeniden Adlandır** ekle; silinen projeyi favorilerden ve sabit konsollardan temizle.
+  - [ ] `ServiceCard` / `RuleEditor` içine onaylı **Servisi Sil** ve yığın sırası için **Yukarı / Aşağı Taşı** düğmeleri ekle.
+  - [ ] Silme ve sıralama kalıcılığı için birim testleri ekle.
+- **Kabul ölçütü:** `projects.json`'a dokunmadan arayüzden proje/servis silinip sıralanabilir; `Start All` yeni sırayı izler; aktif çalışan servis varken kazara silme engellenir.
+
+### Faz 3 — Yerel macOS Ayarlar Penceresi (`⌘,`) ve Güncelleme Bağlantısı *(~12–18 dk)*
+- **Kapsanan bulgular:** #2, #13
+- **Etkilenen dosyalar:** `DevDockApp.swift`, `Views/SettingsView.swift` *(yeni)*, `CommandPalette.swift`, `ProjectActions.swift`, `DiscoveryView.swift`, `Updates/`, `en.lproj` & `tr.lproj`
+- **Görevler:**
+  - [ ] `DevDockApp` içine yerel macOS `Settings` sahnesi (`⌘,`) ve `SettingsView` ekle.
+  - [ ] **Genel** sekmesi: varsayılan editör seçimi (seçince projeyi zorla açmadan kaydetme), genel port kısayolu (`PortShortcut`), varsayılan port çakışma davranışı tercihi.
+  - [ ] **Tarama Klasörleri** sekmesi: `scannerRoots` ekleme/çıkarma (varsayılan `~/Documents/Projects` korumalı).
+  - [ ] **Güncellemeler** sekmesi: mevcut `GitHubUpdateClient` ve `MacUpdateInstaller` akışını "Güncellemeleri Denetle" ve onaylı kurulum arayüzüne bağla.
+  - [ ] `CommandPalette` altındaki kısayol seçiciyi ve `ProjectActions` içindeki zorla açan editör seçimini sadeleştir.
+- **Kabul ölçütü:** `⌘,` ile Ayarlar açılır; editör değişimi projeyi kendiliğinden açmaz; tüm tercihler uygulama yeniden açıldığında korunur; güncelleme denetimi arayüzden çalışır.
+
+### Faz 4 — Akıllı Port Seçimi ve Web Arayüzü Yönlendiricisi *(~12–18 dk)*
+- **Kapsanan bulgular:** #4 (tarayıcı yönlendirme), #5, #6
+- **Etkilenen dosyalar:** `ProjectRule.swift`, `ServiceSupervisor.swift`, `ListenerInventory.swift`, `RuleEditor.swift`, `ServiceCard.swift`, `ProjectActions.swift`, `PortListView.swift`, `WorkspaceModel.swift`, `Tests/DevDockCoreTests/`
+- **Görevler:**
+  - [ ] Servis kuralına ve/veya Genel Ayarlar'a isteğe bağlı **"Varsayılan port doluysa en yakın boş portu otomatik seç (+1)"** seçeneği ekle (`ServiceSupervisor.nextFreePort` ile; yığın bağımlılığı olan servislerde mevcut güvenli onayı koru).
+  - [ ] Dinleyici portun HTTP/web arayüzü sunup sunmadığını kontrol eden hafif algılama (veya açık `browserTemplate` kuralı) ekle; veritabanı/önbellek gibi web arayüzü olmayan portlarda yanıltıcı tarayıcı linkini gizle.
+  - [ ] `PortListView` (`Managed`, `External`, `Pinned ports`) satırlarına web arayüzü olan dinleyiciler için **Tarayıcıda Aç** düğmesi ekle.
+  - [ ] `ProjectActions` üst çubuğuna projenin aktif web arayüzünü tek tıkla açan yönlendirici düğme ekle.
+  - [ ] Otomatik yakın boş port ve yığın bağımlılık güvenliği için gerçek süreçli entegrasyon testleri ekle.
+- **Kabul ölçütü:** Dolu varsayılan portta (seçenek açıkken) en yakın boş port seçilip kartta gösterilir; `Ports` ekranından ve proje üst çubuğundan web arayüzleri tek tıkla açılır; HTTP sunmayan portlarda yanlış bağlantı çıkmaz.
+
+### Faz 5 — Kenar Çubuğu, Menü Çubuğu ve Konsol Konforu *(~10–15 dk)*
+- **Kapsanan bulgular:** #7, #9, #10, #11
+- **Etkilenen dosyalar:** `WorkspaceView.swift`, `WorkspaceMenu.swift`, `ConsoleView.swift`, `ProjectActions.swift`, `ServiceCard.swift`, `en.lproj` & `tr.lproj`
+- **Görevler:**
+  - [ ] Kenar çubuğu proje satırlarına çalışan servis sayısı, hata göstergesi, favori yıldızı ve `.searchable` proje araması ekle.
+  - [ ] Kopyalama düğmelerine kısa görsel onay (onay simgesi / metni) ekle; kritik olmayan bilgi/hata mesajlarını modal `alert` yerine kapatılabilir şerit (banner) ile göster (`conflict` açıkken mesaj kaybolmasın).
+  - [ ] Menü çubuğu açılır penceresini içeriğe göre uyarlanan yüksekliğe (üst sınırla) geçir, hızlı filtre ekle ve `RunningBadge` içinde başlayan (`.starting`) servisleri de yansıt.
+  - [ ] `ConsoleView` içine **Genişlet / Daralt** düğmesi (ör. `150 pt` ↔ `340 pt`) veya sürüklenebilir yükseklik tutamacı ekle.
+- **Kabul ölçütü:** 20+ projede kenar çubuğu ve menü çubuğu hızlıca filtrelenebilir; kopyalama ve hata bildirimleri akışı bölmez; konsol yüksekliği rahatça büyütülüp küçültülebilir.
