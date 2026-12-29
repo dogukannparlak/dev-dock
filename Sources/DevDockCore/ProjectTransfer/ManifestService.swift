@@ -4,7 +4,7 @@ public struct ManifestService: Codable, Equatable, Sendable {
     static let fields: Set<String> = [
         "id", "name", "command", "workingDirectory", "port", "kind",
         "injectPort", "portVariable", "loadEnvironmentFiles", "startupTimeout",
-        "interactive", "browserTemplate", "readinessPath", "readinessLog"
+        "interactive", "autoSelectNextFreePort", "browserTemplate", "readinessPath", "readinessLog"
     ]
 
     public let id: UUID?
@@ -17,6 +17,7 @@ public struct ManifestService: Codable, Equatable, Sendable {
     public let portVariable: String?
     public let loadEnvironmentFiles: Bool?
     public let interactive: Bool?
+    public let autoSelectNextFreePort: Bool?
     public let browserTemplate: String?
     public let readinessPath: String?
     public let readinessLog: String?
@@ -36,6 +37,7 @@ public struct ManifestService: Codable, Equatable, Sendable {
         readinessPath = rule.readinessPath
         readinessLog = rule.readinessLog
         interactive = rule.interactive
+        autoSelectNextFreePort = rule.autoSelectNextFreePort ? true : nil
         startupTimeout = rule.startupTimeout
     }
 
@@ -48,7 +50,8 @@ public struct ManifestService: Codable, Equatable, Sendable {
             kind: kind ?? .service, injectPort: injectPort ?? true,
             loadEnvironmentFiles: loadEnvironmentFiles ?? false, startupTimeout: startupTimeout ?? 30,
             browserTemplate: browserTemplate, readinessPath: readinessPath,
-            readinessLog: readinessLog, interactive: interactive ?? false
+            readinessLog: readinessLog, interactive: interactive ?? false,
+            autoSelectNextFreePort: autoSelectNextFreePort ?? existing?.autoSelectNextFreePort ?? false
         )
     }
 

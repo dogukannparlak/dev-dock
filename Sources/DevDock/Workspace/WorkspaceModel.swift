@@ -344,4 +344,23 @@ extension WorkspaceModel {
         guard updated[index].moveService(id: serviceID, offset: offset) else { return false }
         return save(updated)
     }
+
+    func manifestDriftPlan(for project: ProjectDefinition) -> ProjectImportPlan? {
+        let root = URL(fileURLWithPath: project.rootPath, isDirectory: true)
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let file = root.appendingPathComponent("devdock.json")
+        guard FileManager.default.fileExists(atPath: file.path),
+              let manifest = try? ManifestFiles.read(file),
+              let plan = try? ProjectImportPlan(manifest: manifest, root: root, existing: project),
+              plan.hasChanges else { return nil }
+        return plan
+    }
+
+    func projectsSharingPort(_ port: Int, excluding projectID: UUID) -> [String] {
+        projects.compactMap { other in
+            guard other.id != projectID,
+                  other.services.contains(where: { $0.effectivePort == port }) else { return nil }
+            return other.name
+        }
+    }
 }

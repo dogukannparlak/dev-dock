@@ -129,7 +129,7 @@ public actor ServiceSupervisor {
         snapshot.output = run.group.log.text
         snapshot.lineTimes = run.group.log.lineTimes
         if !live, let exit {
-            run.readiness.cancel()
+            run.cancelProbes()
             run.group.reap()
             finish(&snapshot, run: run, exit: exit)
             return true
@@ -182,6 +182,7 @@ public actor ServiceSupervisor {
             if let ownListener = holders.first(where: { $0.identity?.group == run.group.pid }) {
                 if snapshot.state != .starting || run.readiness.ready(output: snapshot.output, port: port) {
                     snapshot.state = .running(pid: ownListener.pid, port: ownListener.port)
+                    updateEndpointProbes(&run, snapshot: &snapshot, port: ownListener.port, now: now)
                 }
             } else if case .running = snapshot.state {
                 snapshot.state = .running(pid: run.group.pid, port: nil)
@@ -202,6 +203,8 @@ public actor ServiceSupervisor {
         let wasStarting = snapshot.state == .starting
         reportExit(&snapshot, run: run)
         snapshot.listeners.removeAll()
+        snapshot.detectedScheme = nil
+        snapshot.health = .unknown
         snapshot.exitSignal = exit.signal
         snapshot.session = nil
         if wasStarting && !run.stopRequested && snapshot.error == nil {
@@ -216,6 +219,34 @@ public actor ServiceSupervisor {
         }
     }
 
+    private func recheck(_ port: Int, identity: ProcessIdentity) throws -> [PortListener]? {
+        let holders = try monitor.listeners().filter { $0.port == port }
+        if holders.isEmpty {
+            guard try monitor.isBindable(port) else { throw LaunchError.processChanged }
+            return nil
+        }
+        guard holders.allSatisfy({ $0.identity == identity }) else { throw LaunchError.processChanged }
+        return holders
+    }
+
+    private func waitForAvailable(_ port: Int, identity: ProcessIdentity, managedKey: ServiceRunKey?) async throws
+        -> Bool {
+        let deadline = clock.now.advanced(by: .seconds(managedKey == nil ? 3 : 5))
+        repeat {
+            if let managedKey {
+                _ = refresh()
+                if runs[managedKey] == nil, try recheck(port, identity: identity) == nil { return true }
+            } else if try recheck(port, identity: identity) == nil {
+                return true
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        } while clock.now < deadline
+        if managedKey != nil { throw LaunchError.processStopFailed }
+        return false
+    }
+}
+
+extension ServiceSupervisor {
     private func managedKey(group: Int32) -> ServiceRunKey? {
         runs.first { $0.value.group.pid == group }?.key
     }
@@ -247,34 +278,32 @@ public actor ServiceSupervisor {
         return isAvailable
     }
 
-    private func recheck(_ port: Int, identity: ProcessIdentity) throws -> [PortListener]? {
-        let holders = try monitor.listeners().filter { $0.port == port }
-        if holders.isEmpty {
-            guard try monitor.isBindable(port) else { throw LaunchError.processChanged }
-            return nil
-        }
-        guard holders.allSatisfy({ $0.identity == identity }) else { throw LaunchError.processChanged }
-        return holders
-    }
-
-    private func waitForAvailable(_ port: Int, identity: ProcessIdentity, managedKey: ServiceRunKey?) async throws
-        -> Bool {
-        let deadline = clock.now.advanced(by: .seconds(managedKey == nil ? 3 : 5))
-        repeat {
-            if let managedKey {
-                _ = refresh()
-                if runs[managedKey] == nil, try recheck(port, identity: identity) == nil { return true }
-            } else if try recheck(port, identity: identity) == nil {
-                return true
+    private func updateEndpointProbes(
+        _ run: inout ManagedRun, snapshot: inout ServiceSnapshot, port: Int, now: ContinuousClock.Instant
+    ) {
+        if snapshot.detectedScheme == nil {
+            if let probe = run.schemeProbe {
+                if let detected = probe.result {
+                    snapshot.detectedScheme = detected
+                    run.schemeProbe = nil
+                }
+            } else {
+                run.schemeProbe = SchemeProbe(port: port)
             }
-            try await Task.sleep(for: .milliseconds(200))
-        } while clock.now < deadline
-        if managedKey != nil { throw LaunchError.processStopFailed }
-        return false
+        }
+        guard let path = run.readiness.path else { return }
+        if let probe = run.healthProbe {
+            if let result = probe.result {
+                snapshot.health = result
+                run.healthProbe = nil
+                run.nextHealthCheck = now.advanced(by: .seconds(5))
+            }
+        } else if run.nextHealthCheck == nil || now >= run.nextHealthCheck! {
+            let preferHTTPS = run.readiness.preferHTTPS || snapshot.detectedScheme == .https
+            run.healthProbe = HealthProbe(port: port, path: path, preferHTTPS: preferHTTPS)
+        }
     }
-}
 
-extension ServiceSupervisor {
     public func inventory(projects: [ProjectDefinition], pinned: [Int]) throws -> ListenerInventory {
         let listeners = try PassiveScanner().listeners()
         let groups = Set(runs.values.map { $0.group.pid })

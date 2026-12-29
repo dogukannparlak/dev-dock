@@ -41,14 +41,26 @@ struct ServiceCard: View {
                 if displayedPort == nil { Text(L10n.text("No port configured")).foregroundStyle(.secondary) }
                 if let displayedPort {
                     let label = L10n.text(snapshot.state.isActive ? "Requested port" : "Configured port")
-                    if snapshot.state.isActive,
-                       let configured = rule.effectivePort,
-                       configured != displayedPort {
-                        Text(verbatim: "\(label) · \(displayedPort) (\(L10n.text("Default")) :\(configured))")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(verbatim: "\(label) · \(displayedPort)")
-                            .foregroundStyle(.secondary)
+                    let sharedWith = model.projectsSharingPort(displayedPort, excluding: project.id)
+                    HStack(spacing: 8) {
+                        if snapshot.state.isActive,
+                           let configured = rule.effectivePort,
+                           configured != displayedPort {
+                            Text(verbatim: "\(label) · \(displayedPort) (\(L10n.text("Default")) :\(configured))")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(verbatim: "\(label) · \(displayedPort)")
+                                .foregroundStyle(.secondary)
+                        }
+                        if !sharedWith.isEmpty {
+                            Text(verbatim: "\(L10n.text("Shared port")) (\(sharedWith.count))")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.orange.opacity(0.14), in: Capsule())
+                                .help(sharedWith.joined(separator: ", "))
+                        }
                     }
                 }
                 ForEach(Array(Set(snapshot.listeners.map(\.address))).sorted(), id: \.self) { address in
@@ -131,8 +143,24 @@ struct ServiceCard: View {
             }
             .padding(8)
         } label: {
-            HStack {
+            HStack(spacing: 6) {
                 Text(rule.name).font(.headline)
+                if snapshot.detectedScheme == .https {
+                    Text(verbatim: "HTTPS")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.green)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.green.opacity(0.14), in: Capsule())
+                }
+                if case .degraded(let code) = snapshot.health {
+                    Text(verbatim: "\(L10n.text("Degraded")) (\(code))")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.orange.opacity(0.15), in: Capsule())
+                }
                 Spacer()
                 Text(L10n.status(snapshot.state)).foregroundStyle(.secondary)
             }

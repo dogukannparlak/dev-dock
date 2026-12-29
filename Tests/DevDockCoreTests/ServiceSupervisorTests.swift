@@ -178,4 +178,14 @@ func webInterfaceHeuristicFiltersNonWebPorts() {
 
     let webListener = PortListener(pid: 43, command: "node", address: "127.0.0.1:3000", port: 3000, identity: nil)
     #expect(webListener.probableWebURL()?.absoluteString == "http://localhost:3000")
+
+    let tlsServer = ServiceRule(name: "API", command: "make server", defaultPort: 8000)
+    let apiListener = PortListener(pid: 44, command: "Python", address: "127.0.0.1:8000", port: 8000, identity: nil)
+    var httpsSnapshot = ServiceSnapshot(state: .running(pid: 44, port: 8000), requestedPort: 8000)
+    httpsSnapshot.listeners = [apiListener]
+    httpsSnapshot.detectedScheme = .https
+    #expect(tlsServer.browserURL(for: httpsSnapshot)?.absoluteString == "https://localhost:8000")
+
+    httpsSnapshot.detectedScheme = .tcp
+    #expect(tlsServer.browserURL(for: httpsSnapshot) == nil)
 }

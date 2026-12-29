@@ -195,6 +195,9 @@ struct WorkspaceView: View {
     private func projectDetail(_ project: ProjectDefinition) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                if let drift = model.manifestDriftPlan(for: project) {
+                    ManifestDriftBanner { importPlan = drift }
+                }
                 ProjectActions(project: project, model: model)
                 Text(project.rootPath)
                     .foregroundStyle(.secondary)
@@ -295,6 +298,23 @@ private extension WorkspaceView {
         } catch {
             model.message = ManifestFiles.message(error)
         }
+    }
+}
+
+private struct ManifestDriftBanner: View {
+    let review: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "doc.badge.gearshape")
+                .foregroundStyle(.orange)
+            Text(L10n.text("devdock.json in this repository differs from saved rules."))
+                .font(.callout)
+            Spacer(minLength: 0)
+            Button(L10n.text("Review & Sync"), action: review)
+        }
+        .padding(10)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 

@@ -192,4 +192,21 @@ struct DiscoveryTests {
             #expect(discovery.rules.map(\.defaultPort) == [5174, 8000])
         }
     }
+
+    @Test func nestedComposeAndMakefileDiscovery() throws {
+        let files = [
+            "edge-app/infrastructure/docker-compose.yml": "services:\n  db:\n    ports:\n      - \"5432:5432\"\n",
+            "edge-app/Makefile": "infra-up:\n\tdocker compose up -d\nserver:\n\tpython main.py\n"
+        ]
+        try withFolder(files) { root in
+            let discovery = ProjectDiscovery(root: root.appendingPathComponent("edge-app"))
+            #expect(discovery.stacks.contains("Docker"))
+            #expect(discovery.stacks.contains("Make"))
+            #expect(discovery.rules.contains {
+                $0.command == "docker compose -f infrastructure/docker-compose.yml up -d" && $0.kind == .job
+            })
+            #expect(discovery.rules.contains { $0.command == "make infra-up" && $0.kind == .job })
+            #expect(discovery.rules.contains { $0.command == "make server" && $0.kind == .service })
+        }
+    }
 }

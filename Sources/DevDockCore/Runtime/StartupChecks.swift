@@ -5,15 +5,22 @@ extension ServiceRule {
     public func browserURL(for snapshot: ServiceSnapshot) -> URL? {
         guard case .running(_, let port) = snapshot.state, port == snapshot.requestedPort else { return nil }
         if let port, !snapshot.listeners.contains(where: { $0.port == port }) { return nil }
-        if browserTemplate == nil && readinessPath == nil,
-           let port, WebInterfaceHeuristic.isNonWebService(port: port, command: command) {
+        if browserTemplate != nil {
+            return resolvedURL(port: port, schemeOverride: nil)
+        }
+        if snapshot.detectedScheme == .tcp {
             return nil
         }
-        return resolvedURL(port: port)
+        if readinessPath == nil, let port, WebInterfaceHeuristic.isNonWebService(port: port, command: command) {
+            return nil
+        }
+        let scheme: String? = snapshot.detectedScheme == .https ? "https" : nil
+        return resolvedURL(port: port, schemeOverride: scheme)
     }
 
-    private func resolvedURL(port: Int?) -> URL? {
-        let template = browserTemplate ?? "http://localhost:{PORT}"
+    private func resolvedURL(port: Int?, schemeOverride: String? = nil) -> URL? {
+        let defaultTemplate = "\(schemeOverride ?? "http")://localhost:{PORT}"
+        let template = browserTemplate ?? defaultTemplate
         guard port != nil || !template.contains("{PORT}") else { return nil }
         let text = template.replacingOccurrences(of: "{PORT}", with: port.map(String.init) ?? "")
         guard let url = URL(string: text, encodingInvalidCharacters: false),
@@ -38,12 +45,14 @@ extension ServiceRule {
 }
 
 struct StartupChecks {
-    private let path: String?
+    let path: String?
+    let preferHTTPS: Bool
     private var marker: String?
     private var probe: LocalProbe?
 
     init(rule: ServiceRule) {
         path = rule.readinessPath
+        preferHTTPS = rule.browserTemplate?.lowercased().hasPrefix("https://") == true
         marker = rule.readinessLog
     }
 
@@ -51,10 +60,10 @@ struct StartupChecks {
         if let marker, !output.contains(marker) { return false }
         marker = nil
         guard let path else { return true }
-        guard let port, let url = URL(string: "http://127.0.0.1:\(port)" + path) else { return false }
+        guard let port else { return false }
         if let probe, probe.result == nil { return false }
         if probe?.result == true { return true }
-        probe = LocalProbe(url)
+        probe = LocalProbe(port: port, path: path, preferHTTPS: preferHTTPS)
         return false
     }
 
@@ -66,27 +75,14 @@ private final class LocalProbe: Sendable {
     let task: Task<Void, Never>
     var result: Bool? { status.value.withLock { $0 } }
 
-    init(_ url: URL) {
-        let response = ProbeResponse()
+    init(port: Int, path: String, preferHTTPS: Bool) {
         task = Task { [status] in
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.timeoutIntervalForResource = 2
-            configuration.httpCookieStorage = nil
-            configuration.urlCredentialStorage = nil
-            configuration.urlCache = nil
-            let session = URLSession(configuration: configuration, delegate: response, delegateQueue: nil)
-            defer { session.invalidateAndCancel() }
-            let result = try? await session.bytes(from: url).1
-            let code = (result as? HTTPURLResponse)?.statusCode ?? 0
-            status.value.withLock { $0 = (200..<300).contains(code) }
+            let health = await LoopbackEndpointProbe.checkHealth(
+                port: port, path: path, preferHTTPS: preferHTTPS
+            )
+            status.value.withLock { $0 = (health == .healthy) }
         }
     }
-}
-
-private final class ProbeResponse: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask,
-                    willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest) async -> URLRequest? { nil }
 }
 
 private final class ProbeStatus: Sendable {

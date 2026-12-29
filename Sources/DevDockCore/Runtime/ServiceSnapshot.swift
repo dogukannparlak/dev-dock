@@ -11,6 +11,8 @@ public struct ServiceSnapshot: Equatable, Sendable {
     public internal(set) var exitSignal: Int32?
 
     public internal(set) var leaderPID: Int32?
+    public internal(set) var detectedScheme: EndpointScheme?
+    public internal(set) var health: ServiceHealth = .unknown
     public internal(set) var remainingListeners: [PortListener] = []
     public internal(set) var unverifiedPorts = [Int]()
     var observedPorts = Set<Int>()

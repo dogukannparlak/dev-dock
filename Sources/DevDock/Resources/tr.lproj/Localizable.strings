@@ -222,3 +222,7 @@
 "Expand" = "Genişlet";
 "Collapse" = "Daralt";
 "Filter projects or ports" = "Proje veya port filtrele";
+"devdock.json in this repository differs from saved rules." = "Bu projedeki devdock.json kayıtlı kurallardan farklı.";
+"Review & Sync" = "İncele ve Eşitle";
+"Shared port" = "Ortak port";
+"Degraded" = "Sorunlu";

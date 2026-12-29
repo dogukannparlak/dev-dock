@@ -11,8 +11,9 @@ public struct ProjectDiscovery: Sendable {
     public let usedManifest: Bool
 
     public static let composeNames = ["compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"]
+    public static let composeSubfolders = ["infrastructure", "docker", "deploy", "ops"]
     public static let subprojectFolders = ["frontend", "web", "client", "backend", "api", "server", "app"]
-    static let markers = ["devdock.json"] + composeNames + [
+    static let markers = ["devdock.json", "Makefile"] + composeNames + [
         ".git", "package.json", "Package.swift", "pyproject.toml", "requirements.txt", "manage.py", ".venv"
     ]
 
@@ -38,8 +39,17 @@ public struct ProjectDiscovery: Sendable {
             suggestions.append(ServiceRule(name: "Compose", command: "docker compose up",
                                            defaultPort: composePorts.first, injectPort: false))
             Self.appendUnique("Docker", to: &detectedStacks)
+        } else if let nested = folder.nestedComposeRule() {
+            composePorts = nested.ports
+            suggestions.append(nested.rule)
+            Self.appendUnique("Docker", to: &detectedStacks)
         } else {
             composePorts = []
+        }
+        let makeRules = folder.makefileRules()
+        if !makeRules.isEmpty {
+            suggestions += makeRules
+            Self.appendUnique("Make", to: &detectedStacks)
         }
         for subName in Self.subprojectFolders {
             guard let subRoot = folder.subfolder(named: subName) else { continue }
@@ -104,22 +114,11 @@ public struct ProjectDiscovery: Sendable {
     }
 
     private struct Package: Decodable { let scripts: [String: String] }
-    private struct NodeSuggestion { let rule: ServiceRule; let script: String }
+    fileprivate struct NodeSuggestion { let rule: ServiceRule; let script: String }
 
-    private struct Folder {
+    fileprivate struct Folder {
         let root: URL
         let relativeDirectory: String?
-
-        func exists(_ name: String) -> Bool {
-            FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path)
-        }
-
-        func subfolder(named name: String) -> URL? {
-            let url = root.appendingPathComponent(name, isDirectory: true)
-            guard let info = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
-                  info.isDirectory == true, info.isSymbolicLink == false else { return nil }
-            return url.standardizedFileURL.resolvingSymlinksInPath()
-        }
 
         func read(_ name: String) -> String? {
             let url = root.appendingPathComponent(name)
@@ -141,7 +140,7 @@ public struct ProjectDiscovery: Sendable {
             return plan.project
         }
 
-        private func label(_ base: String) -> String {
+        func label(_ base: String) -> String {
             relativeDirectory.map { "\($0): \(base)" } ?? base
         }
 
@@ -260,6 +259,77 @@ public struct ProjectDiscovery: Sendable {
                                          relativeWorkingDirectory: relativeDirectory))
             }
             return rules
+        }
+    }
+}
+
+private struct MakeTargetTemplate {
+    let target: String
+    let label: String
+    let kind: ServiceRule.Kind
+}
+
+private extension ProjectDiscovery.Folder {
+    func exists(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path)
+    }
+
+    func subfolder(named name: String) -> URL? {
+        let url = root.appendingPathComponent(name, isDirectory: true)
+        guard let info = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+              info.isDirectory == true, info.isSymbolicLink == false else { return nil }
+        return url.standardizedFileURL.resolvingSymlinksInPath()
+    }
+
+    func nestedComposeRule() -> (rule: ServiceRule, ports: [Int])? {
+        for dirName in ProjectDiscovery.composeSubfolders {
+            guard let sub = subfolder(named: dirName) else { continue }
+            let subFolder = ProjectDiscovery.Folder(root: sub, relativeDirectory: dirName)
+            for file in ProjectDiscovery.composeNames {
+                if let content = subFolder.read(file) {
+                    let rel = "\(dirName)/\(file)"
+                    let ports = ComposePorts.parse(content)
+                    let rule = ServiceRule(
+                        name: "Infrastructure (\(dirName))",
+                        command: "docker compose -f \(rel) up -d",
+                        kind: .job,
+                        injectPort: false,
+                        startupTimeout: 60
+                    )
+                    return (rule, ports)
+                }
+            }
+        }
+        return nil
+    }
+
+    func makefileRules() -> [ServiceRule] {
+        guard let text = read("Makefile") else { return [] }
+        let preferred: [MakeTargetTemplate] = [
+            .init(target: "infra-up", label: "Infrastructure", kind: .job),
+            .init(target: "server", label: "Server", kind: .service),
+            .init(target: "dev", label: "Dev", kind: .service),
+            .init(target: "run", label: "Run", kind: .service),
+            .init(target: "start", label: "Start", kind: .service),
+            .init(target: "api", label: "API", kind: .service),
+            .init(target: "web", label: "Web", kind: .service),
+            .init(target: "demo", label: "Demo", kind: .service)
+        ]
+        var defined = Set<String>()
+        for raw in text.split(whereSeparator: \.isNewline) {
+            if let match = raw.firstMatch(of: /^([A-Za-z0-9_-]+)\s*:(?!=)/) {
+                defined.insert(String(match.1))
+            }
+        }
+        return preferred.compactMap { item in
+            guard defined.contains(item.target) else { return nil }
+            return ServiceRule(
+                name: label(item.label),
+                command: "make \(item.target)",
+                relativeWorkingDirectory: relativeDirectory,
+                kind: item.kind,
+                injectPort: item.kind == .service
+            )
         }
     }
 }
