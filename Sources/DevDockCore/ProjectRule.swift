@@ -34,6 +34,31 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         self.services = try container.decodeIfPresent([ServiceRule].self, forKey: .services) ?? []
         self.tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
+
+    @discardableResult
+    public mutating func rename(to newName: String) -> Bool {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != name else { return false }
+        name = trimmed
+        return true
+    }
+
+    @discardableResult
+    public mutating func removeService(id serviceID: UUID) -> Bool {
+        let before = services.count
+        services.removeAll { $0.id == serviceID }
+        return services.count != before
+    }
+
+    @discardableResult
+    public mutating func moveService(id serviceID: UUID, offset: Int) -> Bool {
+        guard offset != 0,
+              let index = services.firstIndex(where: { $0.id == serviceID }) else { return false }
+        let target = index + offset
+        guard services.indices.contains(target) else { return false }
+        services.swapAt(index, target)
+        return true
+    }
 }
 
 /// Proje içindeki tek bir servisin (frontend, API, worker vb.) başlatma kuralı.
@@ -54,6 +79,7 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
     public var readinessPath: String?
     public var readinessLog: String?
     public var interactive: Bool
+    public var autoSelectNextFreePort: Bool
     public var startupTimeout: Int
 
     public enum Kind: String, Codable, CaseIterable, Sendable {
@@ -82,7 +108,8 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         browserTemplate: String? = nil,
         readinessPath: String? = nil,
         readinessLog: String? = nil,
-        interactive: Bool = false
+        interactive: Bool = false,
+        autoSelectNextFreePort: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -101,6 +128,7 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         self.readinessPath = readinessPath
         self.readinessLog = readinessLog
         self.interactive = interactive
+        self.autoSelectNextFreePort = autoSelectNextFreePort
     }
 
     /// Kullanılacak etkin port: özel port varsa onu, yoksa varsayılan portu döner.
@@ -117,7 +145,7 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, name, command, relativeWorkingDirectory
         case defaultPort, portOverride, portEnvVar, environment, autoOpenURL
-        case browserTemplate, readinessPath, readinessLog, interactive
+        case browserTemplate, readinessPath, readinessLog, interactive, autoSelectNextFreePort
         case kind, injectPort, loadEnvironmentFiles, startupTimeout
     }
 
@@ -139,6 +167,7 @@ public struct ServiceRule: Identifiable, Codable, Hashable, Sendable {
         readinessPath = try container.decodeIfPresent(String.self, forKey: .readinessPath)
         readinessLog = try container.decodeIfPresent(String.self, forKey: .readinessLog)
         interactive = try container.decodeIfPresent(Bool.self, forKey: .interactive) ?? false
+        autoSelectNextFreePort = try container.decodeIfPresent(Bool.self, forKey: .autoSelectNextFreePort) ?? false
         self.startupTimeout = try container.decodeIfPresent(Int.self, forKey: .startupTimeout) ?? 30
     }
 }

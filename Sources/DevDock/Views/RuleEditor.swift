@@ -10,7 +10,12 @@ struct RuleEditor: View {
     @State private var variables: String
     @State private var error: String?
     @State private var preview: LaunchEnvironment?
+    @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
+
+    private var isExistingRule: Bool {
+        project.services.contains { $0.id == rule.id }
+    }
 
     init(rule: ServiceRule, project: ProjectDefinition, model: WorkspaceModel) {
         self.project = project
@@ -47,6 +52,12 @@ struct RuleEditor: View {
                     TextField(L10n.text("Ready when output contains"), text: optional(\.readinessLog))
                     Toggle(L10n.text("Inject the port as an environment variable"), isOn: $rule.injectPort)
                     if rule.injectPort { TextField(L10n.text("Port variable"), text: $rule.portEnvVar) }
+                    if rule.canOverridePort {
+                        Toggle(
+                            L10n.text("Auto-pick next free port (+1)"),
+                            isOn: $rule.autoSelectNextFreePort
+                        )
+                    }
                 }
                 Toggle(L10n.text("Interactive terminal (PTY)"), isOn: $rule.interactive)
                 Stepper("\(L10n.text("Startup timeout")) · \(rule.startupTimeout) s",
@@ -63,6 +74,13 @@ struct RuleEditor: View {
             if let error { Text(error).foregroundStyle(.red) }
             HStack {
                 Button(L10n.text("Preview Environment")) { Task { await previewEnvironment() } }
+                if isExistingRule {
+                    Button(L10n.text("Delete Service"), role: .destructive) {
+                        confirmDelete = true
+                    }
+                    .disabled(model.snapshot(project: project, rule: rule).state.isActive
+                              || model.stackProjectID == project.id)
+                }
                 Spacer()
                 Button(L10n.text("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L10n.text("Save")) { Task { await save() } }.keyboardShortcut(.defaultAction)
@@ -72,6 +90,18 @@ struct RuleEditor: View {
         .frame(width: 560)
         .sheet(isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } })) {
             if let preview { EnvironmentPreview(entries: preview.entries) }
+        }
+        .confirmationDialog(
+            L10n.text("Delete this service rule?"),
+            isPresented: $confirmDelete,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.text("Delete Service"), role: .destructive) {
+                if model.deleteService(projectID: project.id, serviceID: rule.id) { dismiss() }
+            }
+            Button(L10n.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(rule.name)
         }
     }
 

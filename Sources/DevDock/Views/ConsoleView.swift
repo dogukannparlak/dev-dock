@@ -11,6 +11,7 @@ struct ConsoleView: View {
     @State private var follow = true
     @State private var rendered = AttributedString()
     @State private var input = ""
+    @State private var expanded = false
 
     private var key: ServiceRunKey { model.key(project: project, rule: rule) }
     private var snapshot: ServiceSnapshot { model.snapshot(project: project, rule: rule) }
@@ -34,7 +35,7 @@ struct ConsoleView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Color.clear.frame(height: 1).id("end")
                 }
-                .frame(height: 150)
+                .frame(height: expanded ? 340 : 150)
                 .onChange(of: rendered) {
                     if follow { proxy.scrollTo("end", anchor: .bottom) }
                 }
@@ -70,13 +71,22 @@ struct ConsoleView: View {
                 .help(L10n.text("Timestamps"))
             Toggle(L10n.text("Follow output"), systemImage: "arrow.down.to.line", isOn: $follow)
                 .help(L10n.text("Follow output"))
-            Spacer()
-            Button(L10n.text("Copy Output"), systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(String(rendered.characters), forType: .string)
+            Button(
+                L10n.text(expanded ? "Collapse" : "Expand"),
+                systemImage: expanded
+                    ? "arrow.down.right.and.arrow.up.left"
+                    : "arrow.up.left.and.arrow.down.right"
+            ) {
+                withAnimation(.easeInOut(duration: 0.16)) { expanded.toggle() }
             }
-            .disabled(rendered.characters.isEmpty)
-            .help(L10n.text("Copy Output"))
+            .help(L10n.text(expanded ? "Collapse" : "Expand"))
+            Spacer()
+            CopyButton(
+                title: L10n.text("Copy Output"),
+                value: String(rendered.characters),
+                iconOnly: true,
+                disabled: rendered.characters.isEmpty
+            )
             Button(L10n.text("Clear"), systemImage: "trash") {
                 Task { await model.clearOutput(project: project, rule: rule) }
             }

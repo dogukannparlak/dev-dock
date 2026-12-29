@@ -153,13 +153,13 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 
 See [docs/ux-review.md](docs/ux-review.md) for the full code-backed audit and prioritized bug list.
 
-- [ ] **Port search:** Live search and filtering in the Ports sheet (`PortListView`) and command palette by port number, process name or project.
-- [ ] **Automatic nearest free port (opt-in):** When the default port is occupied, optionally pick the nearest free port by incrementing (`+1`) or querying the port monitor while preserving safe confirmation for stack dependencies.
-- [ ] **Web UI launcher (service & project):** One-click open-in-browser action when a running service or project exposes an HTTP/web UI, avoiding misleading browser links on non-HTTP TCP ports (databases, caches, etc.).
-- [ ] **Open-in-browser in Ports view:** Direct open-in-browser action for managed, external and pinned listeners in `PortListView` when a web/HTTP interface is available.
-- [ ] **Panel deletion & reordering:** Confirmed project deletion (checking active runs), service rule deletion, and service startup reordering directly in the main workspace.
-- [ ] **Settings tab / window (`Settings`):** Consolidate scattered preferences (default editor, global port shortcut, workspace scan roots, port conflict behavior, app updates) into a native macOS Settings window (`⌘,`).
-- [ ] **Full-row Output toggle:** Make the entire `Output` header bar in `ServiceCard` clickable to expand/collapse logs rather than only the small disclosure chevron.
+- [x] **Port search:** Live search and filtering in the Ports sheet (`PortListView`) and command palette by port number, process name or project.
+- [x] **Automatic nearest free port (opt-in):** When the default port is occupied, optionally pick the nearest free port by incrementing (`+1`) or querying the port monitor while preserving safe confirmation for stack dependencies.
+- [x] **Web UI launcher (service & project):** One-click open-in-browser action when a running service or project exposes an HTTP/web UI, avoiding misleading browser links on non-HTTP TCP ports (databases, caches, etc.).
+- [x] **Open-in-browser in Ports view:** Direct open-in-browser action for managed, external and pinned listeners in `PortListView` when a web/HTTP interface is available.
+- [x] **Panel deletion & reordering:** Confirmed project deletion (checking active runs), service rule deletion, and service startup reordering directly in the main workspace.
+- [x] **Settings tab / window (`Settings`):** Consolidate scattered preferences (default editor, global port shortcut, workspace scan roots, port conflict behavior, app updates) into a native macOS Settings window (`⌘,`).
+- [x] **Full-row Output toggle:** Make the entire `Output` header bar in `ServiceCard` clickable to expand/collapse logs rather than only the small disclosure chevron.
 - [x] **Scan Workspace improvements:** Persistent scan session preserved across window closes, manual **Scan / Clear**, adding roots or single project folders directly, project search and **Only with suggestions** filter, collapsible rows, stack badges (`Manifest`/`Node`/`Python`/`Swift`/`Docker`), script previews, and **+ Add Service** before import.
 - [x] **Smart project discovery:** Automatic port inference for `package.json` (Vite/Next/Astro/`--port`/`-p`/`PORT=`), direct `devdock.json` manifest precedence, and subfolder scanning (`frontend/`, `backend/`, `api/`, `web/`, `server/`).
 

@@ -4,6 +4,7 @@ import SwiftUI
 struct PortListView: View {
     let model: WorkspaceModel
     @State private var input = ""
+    @State private var query = ""
     @Environment(\.dismiss) private var dismiss
 
     private var port: Int? {
@@ -11,12 +12,36 @@ struct PortListView: View {
         return value
     }
 
+    private var searchTerms: [String] {
+        query.split(separator: " ").map(String.init)
+    }
+
+    private func matches(listener: PortListener, inventory: ListenerInventory) -> Bool {
+        guard !searchTerms.isEmpty else { return true }
+        let reading = inventory.processes[listener.pid]
+        let fields = [
+            String(listener.port),
+            listener.address,
+            listener.command,
+            reading?.project,
+            reading?.framework,
+            reading?.origin,
+            reading?.directory
+        ].compactMap { $0 }
+        return searchTerms.allSatisfy { term in
+            fields.contains { $0.localizedStandardContains(term) }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(L10n.text("Ports")).font(.title2)
                 Spacer()
-                TextField(L10n.text("TCP port"), text: $input).frame(width: 100)
+                TextField(L10n.text("Search ports"), text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 200)
+                TextField(L10n.text("TCP port"), text: $input).frame(width: 90)
                 Button(L10n.text("Pin port")) {
                     if let port { model.ports.toggle(port) }
                     input = ""
@@ -25,19 +50,33 @@ struct PortListView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    PinnedPortsView(model: model)
+                    PinnedPortsView(model: model, searchTerms: searchTerms)
                     if let inventory = model.ports.inventory {
                         ForEach([false, true], id: \.self) { managed in
-                            let rows = inventory.listeners.filter { inventory.managed.contains($0.pid) == managed }
+                            let rows = inventory.listeners.filter {
+                                inventory.managed.contains($0.pid) == managed
+                                && matches(listener: $0, inventory: inventory)
+                            }
                             Text(L10n.text(managed ? "Managed" : "External")).font(.headline)
-                            if rows.isEmpty { Text("—") }
-                            ForEach(Array(rows.enumerated()), id: \.offset) { _, listener in
+                            if rows.isEmpty {
+                                Text(searchTerms.isEmpty ? "—" : L10n.text("No matching ports"))
+                                    .foregroundStyle(.secondary)
+                            }
+                            ForEach(rows, id: \.stableKey) { listener in
                                 VStack(alignment: .leading) {
                                     HStack {
                                         PinButton(watch: model.ports, port: listener.port)
                                         Text(verbatim: "\(listener.address) · \(listener.command)")
                                             .font(.body.monospaced())
                                         Spacer()
+                                        let reading = inventory.processes[listener.pid]
+                                        if let url = listener.probableWebURL(reading: reading) {
+                                            Link(destination: url) {
+                                                Label(L10n.text("Open in Browser"), systemImage: "globe")
+                                                    .labelStyle(.iconOnly)
+                                            }
+                                            .help(L10n.text("Open in Browser"))
+                                        }
                                         FreePortButton(model: model, port: listener.port)
                                     }
                                     ProcessLine(pid: listener.pid, reading: inventory.processes[listener.pid])
@@ -54,8 +93,24 @@ struct PortListView: View {
     }
 }
 
+private extension PortListener {
+    var stableKey: String { "\(pid)-\(address)" }
+}
+
 struct PinnedPortsView: View {
     let model: WorkspaceModel
+    var searchTerms: [String] = []
+
+    private var visiblePorts: [Int] {
+        guard !searchTerms.isEmpty else { return model.ports.pinned }
+        return model.ports.pinned.filter { port in
+            let conflict = model.ports.inventory?.conflicts[port]
+            let fields = [String(port)] + (conflict?.listeners.flatMap { [$0.address, $0.command] } ?? [])
+            return searchTerms.allSatisfy { term in
+                fields.contains { $0.localizedStandardContains(term) }
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -63,12 +118,19 @@ struct PinnedPortsView: View {
             if model.ports.failed {
                 Text(L10n.error(LaunchError.portInspectionFailed)).foregroundStyle(.red)
             }
-            ForEach(model.ports.pinned, id: \.self) { port in
+            ForEach(visiblePorts, id: \.self) { port in
                 HStack {
                     PinButton(watch: model.ports, port: port)
                     Text(verbatim: ":\(port)").monospacedDigit()
                     Text(status(port)).foregroundStyle(.secondary)
                     Spacer()
+                    if let url = pinnedWebURL(for: port) {
+                        Link(destination: url) {
+                            Label(L10n.text("Open in Browser"), systemImage: "globe")
+                                .labelStyle(.iconOnly)
+                        }
+                        .help(L10n.text("Open in Browser"))
+                    }
                     FreePortButton(model: model, port: port)
                 }
             }
@@ -82,6 +144,12 @@ struct PinnedPortsView: View {
             return L10n.text("Unknown")
         }
         return L10n.text(inventory.conflicts[port] == nil ? "Closed" : "Open")
+    }
+
+    private func pinnedWebURL(for port: Int) -> URL? {
+        guard let inventory = model.ports.inventory,
+              let listener = inventory.conflicts[port]?.listeners.first else { return nil }
+        return listener.probableWebURL(reading: inventory.processes[listener.pid])
     }
 }
 
@@ -162,7 +230,7 @@ struct ServiceDiagnostics: View {
         ForEach(snapshot.unverifiedPorts, id: \.self) { port in
             Text(verbatim: "\(L10n.text("Unverified after exit")) · \(port)").foregroundStyle(.orange)
         }
-        ForEach(Array(snapshot.remainingListeners.enumerated()), id: \.offset) { _, item in
+        ForEach(snapshot.remainingListeners, id: \.stableKey) { item in
             Text(verbatim: "\(L10n.text("Listening after exit")) · \(item.address) · PID \(item.pid)")
                 .foregroundStyle(.orange)
         }

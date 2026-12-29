@@ -5,6 +5,10 @@ extension ServiceRule {
     public func browserURL(for snapshot: ServiceSnapshot) -> URL? {
         guard case .running(_, let port) = snapshot.state, port == snapshot.requestedPort else { return nil }
         if let port, !snapshot.listeners.contains(where: { $0.port == port }) { return nil }
+        if browserTemplate == nil && readinessPath == nil,
+           let port, WebInterfaceHeuristic.isNonWebService(port: port, command: command) {
+            return nil
+        }
         return resolvedURL(port: port)
     }
 
@@ -87,4 +91,51 @@ private final class ProbeResponse: NSObject, URLSessionTaskDelegate {
 
 private final class ProbeStatus: Sendable {
     let value = Mutex<Bool?>(nil)
+}
+
+public enum WebInterfaceHeuristic {
+    private static let nonWebPorts: Set<Int> = [
+        22, 25, 53, 389, 636, 1433, 1521, 2379, 2380,
+        3306, 4222, 5432, 5672, 6379, 9042, 9092, 11211, 27017
+    ]
+
+    private static let nonWebCommands: [String] = [
+        "postgres", "mysqld", "mariadbd", "redis-server", "valkey-server",
+        "mongod", "memcached", "rabbitmq", "kafka", "nats-server", "etcd"
+    ]
+
+    private static let webCommands: Set<String> = [
+        "node", "bun", "deno", "vite", "next", "nuxt", "python", "python3",
+        "uvicorn", "gunicorn", "ruby", "rails", "php", "go", "caddy",
+        "nginx", "httpd", "hugo", "astro", "jekyll", "swift", "java",
+        "dotnet", "beam.smp", "esbuild", "webpack", "parcel"
+    ]
+
+    public static func isNonWebService(port: Int, command: String) -> Bool {
+        if nonWebPorts.contains(port) { return true }
+        let lowered = command.lowercased()
+        return nonWebCommands.contains { lowered.contains($0) }
+    }
+
+    public static func probableWebURL(port: Int, command: String, framework: String? = nil) -> URL? {
+        guard (1...65535).contains(port), !isNonWebService(port: port, command: command) else { return nil }
+        let lowered = command.lowercased()
+        let matchesCommand = webCommands.contains(lowered) || framework != nil
+        let matchesPort = port == 80 || port == 443
+            || (3000...3999).contains(port)
+            || (4000...4999).contains(port)
+            || (5000...5999).contains(port)
+            || (8000...8999).contains(port)
+            || (9000...9099).contains(port)
+        guard matchesCommand || matchesPort else { return nil }
+        let scheme = port == 443 ? "https" : "http"
+        let suffix = (port == 80 || port == 443) ? "" : ":\(port)"
+        return URL(string: "\(scheme)://localhost\(suffix)")
+    }
+}
+
+extension PortListener {
+    public func probableWebURL(reading: ProcessReading? = nil) -> URL? {
+        WebInterfaceHeuristic.probableWebURL(port: port, command: command, framework: reading?.framework)
+    }
 }

@@ -11,26 +11,53 @@ struct WorkspaceView: View {
     @State private var importPlan: ProjectImportPlan?
     @State private var exportDraft: ManifestExportView.Draft?
     @State private var stopProject: ProjectDefinition?
+    @State private var renameTarget: ProjectDefinition?
+    @State private var renameText = ""
+    @State private var removeTarget: ProjectDefinition?
+    @State private var sidebarQuery = ""
+
+    private var filteredProjects: [ProjectDefinition] {
+        let terms = sidebarQuery.split(separator: " ").map(String.init)
+        guard !terms.isEmpty else { return model.projects }
+        return model.projects.filter { project in
+            let fields = [project.name] + project.services.map(\.name)
+            return terms.allSatisfy { term in
+                fields.contains { $0.localizedStandardContains(term) }
+            }
+        }
+    }
 
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
-                ForEach(model.projects) { project in
-                    Label(project.name, systemImage: "folder")
+                ForEach(filteredProjects) { project in
+                    ProjectSidebarRow(project: project, model: model)
                         .tag(project.id)
+                        .contextMenu {
+                            Button(L10n.text("Rename Project"), systemImage: "pencil") {
+                                beginRename(project)
+                            }
+                            Divider()
+                            Button(L10n.text("Remove Project"), systemImage: "trash", role: .destructive) {
+                                removeTarget = project
+                            }
+                        }
                 }
             }
+            .searchable(text: $sidebarQuery, placement: .sidebar, prompt: Text(L10n.text("Search projects")))
             .navigationTitle(L10n.text("Projects"))
             .navigationSplitViewColumnWidth(min: 170, ideal: 220)
             .toolbar {
                 Button(L10n.text("Ports"), systemImage: "network") { model.showPorts = true }
                 Button(L10n.text("Actions"), systemImage: "magnifyingglass") { model.showPalette = true }
                     .keyboardShortcut("k")
-                Button(L10n.text("Add Project"), systemImage: "folder.badge.plus", action: addProject)
-                Button(L10n.text("Scan Workspace"), systemImage: "doc.text.magnifyingglass") {
-                    discovery = DiscoveryRequest(folder: nil)
+                Menu(L10n.text("Add"), systemImage: "plus") {
+                    Button(L10n.text("Add Project"), systemImage: "folder.badge.plus", action: addProject)
+                    Button(L10n.text("Scan Workspace"), systemImage: "doc.text.magnifyingglass") {
+                        discovery = DiscoveryRequest(folder: nil)
+                    }
+                    Button(L10n.text("Import JSON"), systemImage: "square.and.arrow.down", action: importManifest)
                 }
-                Button(L10n.text("Import JSON"), systemImage: "square.and.arrow.down", action: importManifest)
             }
         } detail: {
             if let project = model.projects.first(where: { $0.id == selection }) {
@@ -68,6 +95,28 @@ struct WorkspaceView: View {
                 if closeAfter { discovery = nil }
             }
         }
+        .safeAreaInset(edge: .top) {
+            if let message = model.message {
+                HStack(spacing: 10) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(.secondary)
+                    Text(message)
+                        .font(.callout)
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
+                    Button(L10n.text("Close"), systemImage: "xmark") {
+                        model.message = nil
+                    }
+                    .buttonStyle(.plain)
+                    .labelStyle(.iconOnly)
+                    .help(L10n.text("Close"))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(.bar)
+                .overlay(alignment: .bottom) { Divider() }
+            }
+        }
         .safeAreaInset(edge: .bottom) { ConsolePins(model: model) }
         .sheet(item: $importPlan) { plan in
             ManifestImportView(plan: plan) {
@@ -79,11 +128,6 @@ struct WorkspaceView: View {
         .sheet(item: $model.conflict) { _ in
             ConflictView(model: model)
                 .interactiveDismissDisabled(model.isResolvingPort)
-        }
-        .alert(L10n.text("DevDock"), isPresented: messagePresented) {
-            Button(L10n.text("OK")) { model.message = nil }
-        } message: {
-            Text(model.message ?? "")
         }
         .confirmationDialog(
             L10n.text("Stop all managed services?"),
@@ -99,10 +143,42 @@ struct WorkspaceView: View {
                 .map(\.name)
             Text(names.joined(separator: ", "))
         }
-    }
-
-    private var messagePresented: Binding<Bool> {
-        Binding(get: { model.message != nil && model.conflict == nil }, set: { if !$0 { model.message = nil } })
+        .alert(
+            L10n.text("Rename Project"),
+            isPresented: Binding(get: { renameTarget != nil }, set: { if !$0 { renameTarget = nil } }),
+            presenting: renameTarget
+        ) { project in
+            TextField(L10n.text("Name"), text: $renameText)
+            Button(L10n.text("Cancel"), role: .cancel) {}
+            Button(L10n.text("Save")) {
+                model.renameProject(id: project.id, name: renameText)
+            }
+        }
+        .confirmationDialog(
+            L10n.text("Remove project from DevDock?"),
+            isPresented: Binding(get: { removeTarget != nil }, set: { if !$0 { removeTarget = nil } }),
+            titleVisibility: .visible, presenting: removeTarget
+        ) { project in
+            let hasActive = model.hasActiveServices(projectID: project.id)
+            Button(L10n.text(hasActive ? "Stop and Remove" : "Remove Project"), role: .destructive) {
+                Task {
+                    if await model.removeProject(id: project.id, stopActive: hasActive), selection == project.id {
+                        selection = model.projects.first?.id
+                    }
+                }
+            }
+            Button(L10n.text("Cancel"), role: .cancel) {}
+        } message: { project in
+            let activeNames = project.services
+                .filter { model.snapshot(project: project, rule: $0).state.isActive }
+                .map(\.name)
+            if activeNames.isEmpty {
+                Text(L10n.text("Project files on disk will not be deleted."))
+            } else {
+                let prefix = L10n.text("Active services will be stopped first:")
+                Text(verbatim: "\(prefix) \(activeNames.joined(separator: ", "))")
+            }
+        }
     }
 
     private func addProject() {
@@ -123,8 +199,14 @@ struct WorkspaceView: View {
                 Text(project.rootPath)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                ForEach(project.services) { rule in
-                    ServiceCard(project: project, rule: rule, model: model) { editedRule = rule }
+                ForEach(Array(project.services.enumerated()), id: \.element.id) { index, rule in
+                    ServiceCard(
+                        project: project,
+                        rule: rule,
+                        model: model,
+                        serviceIndex: index,
+                        serviceCount: project.services.count
+                    ) { editedRule = rule }
                 }
                 if project.services.isEmpty {
                     Button(L10n.text("Add Service"), systemImage: "plus") { addService() }
@@ -151,11 +233,27 @@ struct WorkspaceView: View {
                 Button(L10n.text("Export JSON")) { exportManifest(project) }
                 Button(L10n.text("Show Managed Manifest in Finder")) { showManagedManifest(project) }
                 Button(L10n.text("Review Managed Manifest Changes")) { reviewManagedManifest(project) }
+                Divider()
+                Button(L10n.text("Rename Project"), systemImage: "pencil") { beginRename(project) }
+                Button(L10n.text("Remove Project"), systemImage: "trash", role: .destructive) {
+                    removeTarget = project
+                }
             }
         }
     }
 
-    private func importManifest() {
+    private func beginRename(_ project: ProjectDefinition) {
+        renameText = project.name
+        renameTarget = project
+    }
+
+    private func addService() {
+        editedRule = ServiceRule(name: "", command: "")
+    }
+}
+
+private extension WorkspaceView {
+    func importManifest() {
         do {
             guard let file = ManifestFiles.selectImport() else { return }
             importPlan = try model.previewImport(from: file)
@@ -164,7 +262,7 @@ struct WorkspaceView: View {
         }
     }
 
-    private func exportManifest(_ project: ProjectDefinition) {
+    func exportManifest(_ project: ProjectDefinition) {
         do {
             exportDraft = .init(data: try ProjectManifest.export(project),
                                 directory: URL(fileURLWithPath: project.rootPath, isDirectory: true))
@@ -173,7 +271,7 @@ struct WorkspaceView: View {
         }
     }
 
-    private func showManagedManifest(_ project: ProjectDefinition) {
+    func showManagedManifest(_ project: ProjectDefinition) {
         do {
             if let file = try ManifestFiles.managed.existingFile(for: project.id) {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
@@ -188,7 +286,7 @@ struct WorkspaceView: View {
         }
     }
 
-    private func reviewManagedManifest(_ project: ProjectDefinition) {
+    func reviewManagedManifest(_ project: ProjectDefinition) {
         do {
             guard let file = try ManifestFiles.managed.existingFile(for: project.id) else {
                 throw ManagedManifestDirectory.LocationError.missingManifest
@@ -198,8 +296,55 @@ struct WorkspaceView: View {
             model.message = ManifestFiles.message(error)
         }
     }
+}
 
-    private func addService() {
-        editedRule = ServiceRule(name: "", command: "")
+private struct ProjectSidebarRow: View {
+    let project: ProjectDefinition
+    let model: WorkspaceModel
+
+    private var activeCount: Int {
+        project.services.filter {
+            model.snapshot(project: project, rule: $0).state.isActive
+        }.count
+    }
+
+    private var hasFailure: Bool {
+        project.services.contains {
+            let state = model.snapshot(project: project, rule: $0).state
+            if case .failed = state { return true }
+            return state == .blocked
+        }
+    }
+
+    private var isFavorite: Bool {
+        model.favorites.contains(project.id.uuidString)
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Label(project.name, systemImage: "folder")
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if isFavorite {
+                Image(systemName: "star.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.yellow)
+            }
+            if hasFailure {
+                Circle()
+                    .fill(.red)
+                    .frame(width: 7, height: 7)
+            }
+            if activeCount > 0 {
+                HStack(spacing: 3) {
+                    Circle()
+                        .fill(.green)
+                        .frame(width: 6, height: 6)
+                    Text(verbatim: "\(activeCount)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 }

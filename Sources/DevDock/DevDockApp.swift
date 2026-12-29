@@ -16,5 +16,9 @@ struct DevDockApp: App {
             RunningBadge(model: delegate.model)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(model: delegate.model)
+        }
     }
 }

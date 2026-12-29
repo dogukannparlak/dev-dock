@@ -21,14 +21,20 @@ public actor ServiceSupervisor {
 
     @discardableResult
     public func start(
-        project: ProjectDefinition, rule: ServiceRule, port: Int? = nil
+        project: ProjectDefinition, rule: ServiceRule, port: Int? = nil,
+        autoSelectFreePort: Bool = false
     ) throws -> ServiceSnapshot {
         let key = ServiceRunKey(projectID: project.id, serviceID: rule.id)
         if runs[key] != nil { return snapshots[key] ?? ServiceSnapshot() }
         do {
-            let configuration = try LaunchConfiguration(project: project, rule: rule, override: port)
+            var configuration = try LaunchConfiguration(project: project, rule: rule, override: port)
             if let requested = configuration.port {
-                try verifyAvailable(requested, canChangePort: rule.canOverridePort)
+                do {
+                    try verifyAvailable(requested, canChangePort: rule.canOverridePort)
+                } catch LaunchError.portOccupied where port == nil && autoSelectFreePort && rule.canOverridePort {
+                    let fallback = try nextFreePort(after: requested)
+                    configuration = try LaunchConfiguration(project: project, rule: rule, override: fallback)
+                }
             }
             let group = try ProcessGroup(configuration: configuration, interactive: rule.interactive)
             let now = clock.now

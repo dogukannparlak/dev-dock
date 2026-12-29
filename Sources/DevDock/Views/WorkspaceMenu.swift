@@ -7,8 +7,10 @@ struct RunningBadge: View {
 
     var body: some View {
         let count = model.snapshots.values.filter {
-            if case .running = $0.state { return true }
-            return false
+            switch $0.state {
+            case .running, .starting: return true
+            default: return false
+            }
         }.count
         Text("\(Image(systemName: "server.rack")) \(count)")
     }
@@ -16,10 +18,27 @@ struct RunningBadge: View {
 
 struct WorkspaceMenu: View {
     let model: WorkspaceModel
+    @State private var query = ""
     @Environment(\.openWindow) private var openWindow
 
+    private var searchTerms: [String] {
+        query.split(separator: " ").map(String.init)
+    }
+
+    private func matches(_ project: ProjectDefinition) -> Bool {
+        guard !searchTerms.isEmpty else { return true }
+        let fields = [project.name] + project.services.flatMap { rule -> [String] in
+            var values = [rule.name]
+            if let port = rule.effectivePort { values.append(String(port)) }
+            return values
+        }
+        return searchTerms.allSatisfy { term in
+            fields.contains { $0.localizedStandardContains(term) }
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Button(L10n.text("Show Workspace")) { showWorkspace() }
                 Spacer()
@@ -28,11 +47,13 @@ struct WorkspaceMenu: View {
                     showWorkspace()
                 }
             }
+            TextField(L10n.text("Filter projects or ports"), text: $query)
+                .textFieldStyle(.roundedBorder)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
-                    PinnedPortsView(model: model)
+                    PinnedPortsView(model: model, searchTerms: searchTerms)
                     ForEach([true, false], id: \.self) { featured in
-                        ForEach(model.projects.filter { isFeatured($0) == featured }) { project in
+                        ForEach(model.projects.filter { isFeatured($0) == featured && matches($0) }) { project in
                             Divider()
                             Text(project.name).font(.headline)
                             ForEach(project.services) { rule in
@@ -42,11 +63,13 @@ struct WorkspaceMenu: View {
                     }
                 }
             }
+            .frame(maxHeight: 400)
             Divider()
             Button(L10n.text("Quit DevDock")) { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
         .padding()
-        .frame(width: 390, height: 480)
+        .frame(width: 390)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func isFeatured(_ project: ProjectDefinition) -> Bool {

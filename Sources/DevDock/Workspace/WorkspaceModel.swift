@@ -117,7 +117,7 @@ final class WorkspaceModel {
         snapshots = await supervisor.refresh()
     }
 
-    private func save(_ updated: [ProjectDefinition]) -> Bool {
+    func save(_ updated: [ProjectDefinition]) -> Bool {
         guard loaded else { return false }
         do {
             try store.save(updated)
@@ -155,8 +155,24 @@ final class WorkspaceModel {
     }
 
     func begin(_ request: LaunchRequest) async throws -> ServiceSnapshot {
-        let value = try await supervisor.start(project: request.project, rule: request.rule, port: request.port)
+        // Yığın bağımlılıklarında (rules.count > 1) otomatik port değiştirme kapalı kalır;
+        // güvenli onay akışı korunur.
+        let globalAutoPick = UserDefaults.standard.bool(forKey: "autoSelectNextFreePort")
+        let autoPick = request.rules.count == 1
+            && (request.rule.autoSelectNextFreePort || globalAutoPick)
+        let value = try await supervisor.start(
+            project: request.project,
+            rule: request.rule,
+            port: request.port,
+            autoSelectFreePort: autoPick
+        )
         snapshots[key(project: request.project, rule: request.rule)] = value
+        if request.port == nil,
+           let configured = request.rule.effectivePort,
+           let chosen = value.requestedPort,
+           chosen != configured {
+            message = "\(request.rule.name): \(L10n.text("Port occupied, started on")) :\(chosen)"
+        }
         return value
     }
 
@@ -233,6 +249,20 @@ final class WorkspaceModel {
         snapshots = await supervisor.refresh()
     }
 
+    func prepareToQuit() async -> Bool {
+        isQuitting = true
+        await stopAll()
+        let active = await supervisor.activeKeys()
+        isQuitting = false
+        return active.isEmpty
+    }
+
+    func key(project: ProjectDefinition, rule: ServiceRule) -> ServiceRunKey {
+        ServiceRunKey(projectID: project.id, serviceID: rule.id)
+    }
+}
+
+extension WorkspaceModel {
     func stopAll(projectID: UUID? = nil) async {
         let all = projectID == nil
         if let projectID, !stoppingProjects.insert(projectID).inserted { return }
@@ -250,7 +280,7 @@ final class WorkspaceModel {
         }
     }
 
-    private func waitUntilStopped(_ keys: [ServiceRunKey]) async throws {
+    func waitUntilStopped(_ keys: [ServiceRunKey]) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(6))
         repeat {
             snapshots = await supervisor.refresh()
@@ -260,15 +290,58 @@ final class WorkspaceModel {
         throw LaunchError.processStopFailed
     }
 
-    func prepareToQuit() async -> Bool {
-        isQuitting = true
-        await stopAll()
-        let active = await supervisor.activeKeys()
-        isQuitting = false
-        return active.isEmpty
+    func hasActiveServices(projectID: UUID) -> Bool {
+        guard let project = projects.first(where: { $0.id == projectID }) else { return false }
+        return stackProjectID == projectID
+            || project.services.contains { snapshot(project: project, rule: $0).state.isActive }
     }
 
-    func key(project: ProjectDefinition, rule: ServiceRule) -> ServiceRunKey {
-        ServiceRunKey(projectID: project.id, serviceID: rule.id)
+    @discardableResult
+    func renameProject(id projectID: UUID, name: String) -> Bool {
+        guard let index = projects.firstIndex(where: { $0.id == projectID }) else { return false }
+        var updated = projects
+        guard updated[index].rename(to: name) else { return false }
+        return save(updated)
+    }
+
+    @discardableResult
+    func removeProject(id projectID: UUID, stopActive: Bool = false) async -> Bool {
+        guard projects.contains(where: { $0.id == projectID }) else { return false }
+        if hasActiveServices(projectID: projectID) {
+            guard stopActive else {
+                message = L10n.text("Stop active services before removing this project.")
+                return false
+            }
+            await stopAll(projectID: projectID)
+            if hasActiveServices(projectID: projectID) {
+                return false
+            }
+        }
+        let updated = projects.filter { $0.id != projectID }
+        guard save(updated) else { return false }
+        favorites.remove(projectID.uuidString)
+        return true
+    }
+
+    @discardableResult
+    func deleteService(projectID: UUID, serviceID: UUID) -> Bool {
+        guard let index = projects.firstIndex(where: { $0.id == projectID }),
+              let rule = projects[index].services.first(where: { $0.id == serviceID }) else { return false }
+        if stackProjectID == projectID || snapshot(project: projects[index], rule: rule).state.isActive {
+            message = L10n.text("Stop the service before deleting it.")
+            return false
+        }
+        var updated = projects
+        guard updated[index].removeService(id: serviceID) else { return false }
+        return save(updated)
+    }
+
+    @discardableResult
+    func moveService(projectID: UUID, serviceID: UUID, offset: Int) -> Bool {
+        guard stackProjectID != projectID,
+              let index = projects.firstIndex(where: { $0.id == projectID }) else { return false }
+        var updated = projects
+        guard updated[index].moveService(id: serviceID, offset: offset) else { return false }
+        return save(updated)
     }
 }

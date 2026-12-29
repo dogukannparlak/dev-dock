@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Fixed unstable `ForEach` row identities in `PortListView` (`\.offset` → `pid-address`), deterministic `CommandPalette` action IDs, full-row clickable `Output` disclosure in `ServiceCard`, and prevented `Choose Editor` from force-launching projects when only changing preferences.
 - Service cards show the configured port after a temporary run stops. Port numbers and PIDs display without digit grouping.
 
 ### Changed
@@ -17,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cross-referenced every planned feature in `future.md` and `tr/future.tr.md` against `docs/similar-apps.md` / `tr/similar-apps.tr.md` with overlap markers (`✓`, `◐`, `★`), expanded "what it solves / how it works" explanations, and added a summary table of remaining candidate features.
 
 ### Added
+- Completed all UX review phases (Phases 1–5): native macOS Settings (`⌘,`) with General, Scan Roots, and GitHub Releases Updates tabs; confirmed project removal/renaming and service deletion/reordering; opt-in automatic next free port selection (`+1`) with stack dependency safety; web-UI filtering and one-click browser launchers in `Ports` and project header; sidebar search/status badges, inline dismissible banners, copy feedback, content-fitted menu bar popover with filter, and expandable console height.
 - Local macOS installer that packages the release executable, localization bundle and a custom app icon.
 - Editable folder suggestions and bulk imports from multiple workspace roots.
 - External and managed listener inventory, adaptive scans, process diagnostics and confirmed port actions.
