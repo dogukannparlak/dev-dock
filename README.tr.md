@@ -25,6 +25,8 @@ Ek manifest alanları `browserTemplate` (HTTP/S, ör. `http://localhost:{PORT}/d
 
 ## Derleme ve Test
 
+`scripts/install.sh` komutu yerel imzalı uygulamayı derleyip `/Applications/DevDock.app` konumuna kurar. Uygulamayı Finder veya Spotlight’tan açabilirsiniz. Kurulu bir kopya varsa betik durur.
+
 ```bash
 swift build
 swift test

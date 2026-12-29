@@ -22,6 +22,7 @@ DevDock, yerel geliştirme projelerinin çalıştırma kurallarını tek yerden 
 - Çalışma zamanı / araçlar: macOS 15+ (macOS 26+ üzerinde Liquid Glass), Swift 6 (`Package.swift`)
 - Derleme: `swift build`
 - Çalıştırma: `swift run DevDock`
+- Kurulum: `scripts/install.sh`
 - Test: `swift test`
 - Lint: `swiftlint lint --no-cache Sources Tests Package.swift`
 

@@ -25,6 +25,8 @@ Service rules also support optional manifest fields `browserTemplate` (HTTP/S, e
 
 ## Build & Test
 
+Run `scripts/install.sh` to build and install the locally signed app at `/Applications/DevDock.app`. Use Finder or Spotlight to open it. The installer stops if a copy is already installed.
+
 ```bash
 swift build
 swift test

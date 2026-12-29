@@ -22,6 +22,7 @@ DevDock is a native macOS app (main window + menu bar) for defining local projec
 - Runtime / tools: macOS 15+ (Liquid Glass on macOS 26+), Swift 6 (`Package.swift`)
 - Build: `swift build`
 - Run: `swift run DevDock`
+- Install: `scripts/install.sh`
 - Test: `swift test`
 - Lint: `swiftlint lint --no-cache Sources Tests Package.swift`
 
