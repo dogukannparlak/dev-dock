@@ -40,7 +40,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 ### Multi-service projects
 
 - [x] A project has an ordered list of services. Each service has a display name, command and working directory, defaulting to the project root. A service can be a long-running **server or worker**, or a **one-shot job** such as a migration.
-- [ ] A long-running service may have one configured TCP port and an optional browser URL template. A worker can run without a port. One-shot jobs have no port requirement. Portless entries show no configured port; browser actions require a valid URL.
+- [x] A long-running service may have one configured TCP port. A worker can run without a port. One-shot jobs have no port requirement. Browser actions require a valid URL.
+- [ ] A service can configure an optional browser URL template; portless entries explicitly show that no port is configured.
 - [x] Allow one in-flight run per service. Repeated Start requests reuse its current status. Restart waits for its prior run to stop and reuses the current run's selected port unless a new value is chosen.
 
 ### Default or custom port
@@ -48,7 +49,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - [x] Accept integer ports from `1` through `65535`. Resolve the current run's requested port from its override first, then the service default. Saving an override as the new default requires an explicit action.
 - [x] A service opts into passing the effective port through `PORT` or a configured environment key, through the numeric `{PORT}` command placeholder, or through both. A service with a fixed command can monitor its configured port. Override and next-free actions require at least one configured way to pass the port.
 - [x] A missing port leaves the inheritance rules for environment variables intact and creates no port injection. A command with an unresolved `{PORT}` or an invalid port fails validation before launch.
-- [ ] A browser URL containing `{PORT}` resolves against the listener verified for the current run. Show requested and observed values separately if they differ. An unexpected listener remains visible for diagnosis and does not satisfy the configured TCP readiness check.
+- [x] Requested and observed listener values are shown separately. An unexpected listener remains visible for diagnosis and does not satisfy the configured TCP readiness check.
+- [ ] A browser URL template containing `{PORT}` resolves against the listener verified for the current run.
 
 ### Auto-detection on import
 - **Comparison:** ✓ `localhost` and `Portlivo` suggest commands from a folder. `PortGuard` scans configured ports and conflicts. Runtime stack detection is a separate capability.
@@ -75,9 +77,12 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 
 ### Service and listener state
 
-- [ ] Show `Stopped`, `Starting`, `Running`, `Stopping`, `Completed`, `Failed` or `Blocked` for managed services. Display external listeners separately with an `External` label. A held port alone does not make a configured service Running.
-- [ ] A worker becomes Running when spawned. A port-bound service stays Starting until its own process group owns the expected TCP listener. A one-shot job stays Running until exit, then becomes Completed on exit 0 or Failed on a nonzero exit. Show exit code or signal when available.
-- [ ] Use TCP listener data from `lsof` for the MVP. Show the verified address and port, PID, uptime and available CPU and memory for live processes. A process or listener that cannot be inspected has an unknown status for that measurement. Keep configured values distinguishable from observed values.
+- [x] Show `Stopped`, `Starting`, `Running`, `Stopping`, `Completed`, `Failed` or `Blocked` for managed services. A held port alone does not make a configured service Running.
+- [ ] Display external listeners separately with an `External` label.
+- [x] A worker becomes Running when spawned. A port-bound service stays Starting until its own process group owns the expected TCP listener. A one-shot job stays Running until exit, then becomes Completed on exit 0 or Failed on a nonzero exit, showing the exit code.
+- [ ] Show the exit signal in the UI when available.
+- [x] Use TCP listener data from `lsof` for the MVP. Show the verified address and port, keeping configured values distinguishable from observed values.
+- [ ] Show PID, uptime and available CPU and memory for live processes; display an unknown status for measurements that cannot be inspected.
 
 ### Port conflict guard
 
@@ -93,7 +98,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 
 ### Managed shutdown
 
-- [ ] Track a separate process group for each DevDock run. Stop sends `SIGTERM` to that group, allows a three-second grace period, then sends `SIGKILL` if the verified group remains. Confirm that the group stopped and report any surviving or unverified listener separately. Descendants that leave the group are outside the managed stop action.
+- [x] Track a separate process group for each DevDock run. Stop sends `SIGTERM` to that group, allows a three-second grace period, then sends `SIGKILL` if the verified group remains and confirms that the group stopped. Descendants that leave the group are outside the managed stop action.
+- [ ] Report any surviving or unverified listener separately after the process group stops.
 - [x] Stop All previews the group's active managed services and stops them in reverse startup order. Quit with active runs offers cancellation or stopping the runs before quitting. On relaunch, previously visible processes are treated as external unless current ownership can be verified.
 
 ## 3. Embedded Terminal & Log Tracking
@@ -101,7 +107,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - **Comparison:** ✓ `localhost` and `process-compose` provide live logs. `Portlivo` tails logs and `mprocs` provides interactive panes.
 - **What it solves:** Following server output, build errors, and request logs without juggling `Terminal.app` windows.
 - **How it works:**
-  - [ ] **MVP per-service live console:** Streams `stdout`/`stderr` inside DevDock with ANSI color rendering, optional timestamps and copy/clear actions on a bounded in-memory buffer.
+  - [x] **MVP per-service live console (core):** Streams `stdout`/`stderr` inside DevDock on a bounded in-memory buffer with copy and clear actions.
+  - [ ] **Live console formatting:** ANSI color rendering and optional timestamps.
   - [ ] **Split view:** Pin 2–3 services side by side (e.g., `frontend` + `api`) to watch correlated requests in real time.
   - [ ] **Search, filter & links:** Live text search, `ERROR`/`WARN` filters, auto-scroll lock and clickable `http://localhost:...` links.
   - [ ] **Optional interactive PTY:** Supports `forkpty`-backed interactive sessions when a process requires keyboard input (`Ctrl+C`, `y/n` prompts, interactive CLIs).
@@ -115,7 +122,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - **What it solves:** Everyday start/stop/open actions without switching spaces or keeping the main dashboard window open.
 - **How it works:**
   - [ ] Menu bar icon displays a live count of running services.
-  - [ ] Clicking opens a compact popover with running and favorite projects, offering one-click **Start**, **Stop**, **Restart**, **Open in Browser**, and **Show Main Window**.
+  - [x] Menu bar offers one-click **Start**, **Stop**, and **Show Main Window** for configured projects.
+  - [ ] Clicking opens a compact popover with running and favorite projects, also offering one-click **Restart** and **Open in Browser**.
 
 ### Group launch (Profile / Stack)
 
@@ -127,7 +135,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - **Comparison:** ◐ `Portlivo` provides editor actions, `Ports` opens the owning terminal and `Portman` copies process details. Multi-root bulk import is a separate planned workflow.
 - **What it solves:** Moving quickly between running servers, code, and folders across 30+ local repositories.
 - **How it works:**
-  - [ ] One-click actions on every project card: **Open in Finder**, **Open in IDE / Editor** (configurable), **Open in Browser** (`http://localhost:<effectivePort>`), and **Copy URL / Path**.
+  - [x] One-click **Open in Browser** (`http://localhost:<effectivePort>`) on active port-bound service cards.
+  - [ ] One-click actions on every project card: **Open in Finder**, **Open in IDE / Editor** (configurable), and **Copy URL / Path**.
   - [ ] **Workspace scanner:** Scans `~/Documents/Projects` (and user-added root folders), lists untracked repositories with auto-detected rule previews, and supports **one-click import**.
 
 ### Native macOS design

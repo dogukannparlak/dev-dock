@@ -40,7 +40,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 ### Çoklu servis kuralı
 
 - [x] Bir proje sıralı servisler içerir. Her servisin görünen adı, komutu ve çalışma dizini vardır. Varsayılan çalışma dizini proje köküdür. Servis, uzun süre çalışan **sunucu veya worker** ya da migration gibi **tek seferlik bir iş** olabilir.
-- [ ] Uzun süre çalışan servise bir TCP portu ve isteğe bağlı tarayıcı adresi şablonu tanımlanabilir. Worker portsuz çalışabilir. Tek seferlik iş için port gerekmez. Port tanımı yoksa bu durum gösterilir. Tarayıcı işlemleri geçerli adres gerektirir.
+- [x] Uzun süre çalışan servise bir TCP portu tanımlanabilir. Worker portsuz çalışabilir. Tek seferlik iş için port gerekmez. Tarayıcı işlemleri geçerli adres gerektirir.
+- [ ] Servis için isteğe bağlı tarayıcı adresi şablonu tanımlanabilir; port tanımı yoksa bu durum açıkça gösterilir.
 - [x] Servis başına bir etkin çalıştırmaya izin verilir. Tekrarlanan Başlat istekleri mevcut durumu döndürür. Yeniden Başlat önce mevcut çalıştırmanın durmasını bekler ve yeni değer seçilmedikçe o çalıştırmanın seçili portunu kullanır.
 
 ### Varsayılan veya özel port
@@ -48,7 +49,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 - [x] `1`–`65535` aralığında tam sayı port kabul edilir. O çalıştırma için istenen port önce geçici seçimden, o yoksa servis varsayılanından alınır. Geçici portu yeni varsayılan yapmak açık bir kaydetme işlemi gerektirir.
 - [x] Servis etkin portu `PORT` veya seçilen ortam anahtarıyla, komuttaki sayısal `{PORT}` yer tutucusuyla ya da iki yöntemle birden aktarabilir. Sabit komutlu servis tanımlı portunu izleyebilir. Port değiştirme ve sonraki boş port işlemleri en az bir aktarım yöntemi gerektirir.
 - [x] Port tanımı olmadığında ortam değişkenlerinin devralınma kuralları uygulanır ve DevDock port değişkeni eklemez. Çözümlenemeyen `{PORT}` veya geçersiz port başlatma öncesinde doğrulama hatası verir.
-- [ ] Tarayıcı adresindeki `{PORT}`, o çalıştırmada doğrulanan dinleyiciye göre çözümlenir. İstenen ve gözlenen port ayrışırsa ikisi ayrı gösterilir. Beklenmeyen dinleyici tanılama için görünür ve tanımlı TCP hazırlık koşulunu karşılamaz.
+- [x] İstenen port ile gözlenen dinleyici adresleri ayrı gösterilir. Beklenmeyen dinleyici tanılama için görünür ve tanımlı TCP hazırlık koşulunu karşılamaz.
+- [ ] Tarayıcı adresindeki `{PORT}` şablonu, o çalıştırmada doğrulanan dinleyiciye göre çözümlenir.
 
 ### Otomatik kural algılama
 - **Karşılaştırma:** ✓ `localhost` ve `Portlivo`, klasörden komut önerir. `PortGuard` tanımlı portları ve çakışmaları tarar. Çalışan sürecin framework’ünü tanıma ayrı bir özelliktir.
@@ -75,9 +77,12 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 
 ### Servis ve dinleyici durumu
 
-- [ ] Yönetilen servisler için `Durdu`, `Başlıyor`, `Çalışıyor`, `Durduruluyor`, `Tamamlandı`, `Hata` veya `Bekliyor` gösterilir. Dışarıdan açılan dinleyiciler ayrı bir `Harici` etiketi taşır. Portun dolu olması tek başına tanımlı servisi Çalışıyor durumuna geçirmez.
-- [ ] Worker süreç başlatıldığında Çalışıyor olur. Portlu servis, kendi süreç grubu beklenen TCP portunda dinleyene kadar Başlıyor durumunda kalır. Tek seferlik iş çıkışa kadar Çalışıyor durumundadır, kodu 0 ise Tamamlandı, farklıysa Hata olur. Biliniyorsa çıkış kodu veya sinyal gösterilir.
-- [ ] MVP dinleyen TCP soketlerini `lsof` ile izler. Doğrulanan adres ve port, PID, çalışma süresi ile alınabilen CPU ve bellek ölçümleri gösterilir. İncelenemeyen süreç veya dinleyicide ilgili ölçüm bilinmiyor olarak gösterilir. Tanımlanan ve gözlenen değerler ayrı tutulur.
+- [x] Yönetilen servisler için `Durdu`, `Başlıyor`, `Çalışıyor`, `Durduruluyor`, `Tamamlandı`, `Hata` veya `Bekliyor` gösterilir. Portun dolu olması tek başına tanımlı servisi Çalışıyor durumuna geçirmez.
+- [ ] Dışarıdan açılan dinleyiciler ayrı bir `Harici` etiketi taşır.
+- [x] Worker süreç başlatıldığında Çalışıyor olur. Portlu servis, kendi süreç grubu beklenen TCP portunda dinleyene kadar Başlıyor durumunda kalır. Tek seferlik iş çıkışa kadar Çalışıyor durumundadır, kodu 0 ise Tamamlandı, farklıysa Hata olur ve çıkış kodu gösterilir.
+- [ ] Biliniyorsa çıkış sinyali de arayüzde gösterilir.
+- [x] MVP dinleyen TCP soketlerini `lsof` ile izler. Doğrulanan adres ve port gösterilir; tanımlanan ve gözlenen değerler ayrı tutulur.
+- [ ] Canlı süreçler için PID, çalışma süresi ile alınabilen CPU ve bellek ölçümleri gösterilir; incelenemeyen süreç veya dinleyicide ilgili ölçüm bilinmiyor olarak görünür.
 
 ### Port çakışma koruması
 
@@ -93,7 +98,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 
 ### Yönetilen süreçleri durdurma
 
-- [ ] Her DevDock çalıştırması ayrı süreç grubunda izlenir. Durdur önce gruba `SIGTERM` gönderir, üç saniye bekler ve doğrulanmış grup hâlâ yaşıyorsa `SIGKILL` uygular. Grubun durduğu doğrulanır. Kalan ya da doğrulanamayan dinleyici ayrıca bildirilir. Gruptan ayrılan alt süreçler yönetilen durdurma işleminin kapsamı dışındadır.
+- [x] Her DevDock çalıştırması ayrı süreç grubunda izlenir. Durdur önce gruba `SIGTERM` gönderir, üç saniye bekler, doğrulanmış grup hâlâ yaşıyorsa `SIGKILL` uygular ve grubun durduğunu doğrular. Gruptan ayrılan alt süreçler yönetilen durdurma işleminin kapsamı dışındadır.
+- [ ] Grup durduktan sonra kalan ya da doğrulanamayan dinleyici ayrıca bildirilir.
 - [x] Hepsini Durdur etkin yönetilen servisleri önizler ve ters başlatma sırasıyla durdurur. Etkin çalıştırma varken uygulamadan çıkışta iptal etme veya çalıştırmaları durdurup çıkma seçenekleri sunulur. Uygulama yeniden açıldığında sahipliği güncel olarak doğrulanamayan süreçler harici sayılır.
 
 ## 3. Gömülü Terminal ve Log Takibi
@@ -101,7 +107,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 - **Karşılaştırma:** ✓ `localhost` ve `process-compose` canlı log gösterir. `Portlivo` log takibi, `mprocs` etkileşimli terminal bölmeleri sunar.
 - **Çözdüğü sorun:** `Terminal.app` pencereleri arasında kaybolmadan sunucu çıktılarını, derleme hatalarını ve istek loglarını izlemeyi sağlar.
 - **Nasıl çalışır:**
-  - [ ] **MVP’de servis başına canlı konsol:** `stdout`/`stderr` akışını ANSI renkleri ve isteğe bağlı zaman damgalarıyla gösterir. Bellekteki sınırlı tampon kopyalanabilir ve temizlenebilir.
+  - [x] **MVP’de servis başına canlı konsol (temel):** `stdout`/`stderr` akışını bellekteki sınırlı tamponda gösterir; kopyalanabilir ve temizlenebilir.
+  - [ ] **Canlı konsol biçimlendirme:** ANSI renkleri ve isteğe bağlı zaman damgaları.
   - [ ] **Bölünmüş görünüm:** 2–3 servisi (`frontend` + `api` gibi) yan yana sabitleyip ilişkili istekleri eşzamanlı izleme.
   - [ ] **Arama, filtre ve bağlantılar:** Canlı metin arama, `ERROR`/`WARN` filtreleri, otomatik kaydırma kilidi ve tıklanabilir `http://localhost:...` bağlantıları.
   - [ ] **İsteğe bağlı etkileşimli PTY:** Klavye girdisi gereken süreçlerde (`Ctrl+C`, `y/n` onayı, etkileşimli CLI) `forkpty` tabanlı etkileşimli oturum desteği.
@@ -115,7 +122,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 - **Çözdüğü sorun:** Ana pencereyi sürekli açık tutmadan günlük başlat/durdur/tarayıcıda aç işlemlerini saniyeler içinde yapmayı sağlar.
 - **Nasıl çalışır:**
   - [ ] Menü çubuğu simgesinde çalışan servis sayısı canlı gösterilir.
-  - [ ] Simgeye tıklandığında çalışan ve sık kullanılan projeler kompakt açılır pencerede listelenir; tek tıkla **Başlat**, **Durdur**, **Yeniden Başlat**, **Tarayıcıda Aç** ve **Ana Pencereyi Göster** sunulur.
+  - [x] Menü çubuğundan tanımlı projeler için tek tıkla **Başlat**, **Durdur** ve **Ana Pencereyi Göster** sunulur.
+  - [ ] Simgeye tıklandığında çalışan ve sık kullanılan projeler kompakt açılır pencerede listelenir; tek tıkla **Yeniden Başlat** ve **Tarayıcıda Aç** da sunulur.
 
 ### Grup başlatma (Profile / Stack)
 
@@ -127,7 +135,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 - **Karşılaştırma:** ◐ `Portlivo` editör işlemleri sunar, `Ports` sürecin terminalini açar ve `Portman` süreç bilgilerini kopyalar. Birden çok kökten toplu içe aktarma ayrı bir planlanan akıştır.
 - **Çözdüğü sorun:** 30'dan fazla yerel proje arasında çalışan sunucu, kod ve klasör geçişlerini hızlandırır.
 - **Nasıl çalışır:**
-  - [ ] Her proje kartında tek tıkla **Finder'da Aç**, **IDE / Editörde Aç** (ayarlanabilir), **Tarayıcıda Aç** (`http://localhost:<etkinPort>`) ve **Adresi / Yolu Kopyala**.
+  - [x] Çalışan portlu servis kartında tek tıkla **Tarayıcıda Aç** (`http://localhost:<etkinPort>`).
+  - [ ] Her proje kartında tek tıkla **Finder'da Aç**, **IDE / Editörde Aç** (ayarlanabilir) ve **Adresi / Yolu Kopyala**.
   - [ ] **Proje klasörü tarayıcısı:** `~/Documents/Projects` (ve eklenen diğer kök klasörleri) tarar, henüz eklenmemiş projeleri otomatik algılanan kural önizlemesiyle listeler ve **tek tıkla içe aktarma** sunar.
 
 ### Yerel macOS tasarımı

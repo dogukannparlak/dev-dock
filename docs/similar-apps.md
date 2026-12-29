@@ -40,21 +40,21 @@ Product docs, release notes and repository READMEs were checked on December 29, 
 *(Focusing on ideas not yet committed to [future.md](../future.md) or upgrades to existing planned items.)*
 
 ### High fit (lightweight, daily value)
-1. **◐ Adaptive port scanning** *(PortTray, PortGuard)* — Measure `lsof` and `libproc` before choosing a scanner. Refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
-2. **○ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)* — Use a configurable global shortcut to open the port list. A searchable palette can add project and service actions.
-3. **◐ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)* — Show the detected stack, checkout and originating terminal or editor when identifiable. Keep simultaneous worktrees of one repo distinct.
-4. **○ Pinned port watchlist** *(from `PortRadar`)* — Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
-5. **◐ HTTP and log readiness** *(process-compose, dekit)* — Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
+- [ ] **◐ Adaptive port scanning** *(PortTray, PortGuard)* — Measure `lsof` and `libproc` before choosing a scanner. Refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
+- [ ] **○ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)* — Use a configurable global shortcut to open the port list. A searchable palette can add project and service actions.
+- [ ] **◐ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)* — Show the detected stack, checkout and originating terminal or editor when identifiable. Keep simultaneous worktrees of one repo distinct.
+- [ ] **○ Pinned port watchlist** *(from `PortRadar`)* — Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
+- [ ] **◐ HTTP and log readiness** *(process-compose, dekit)* — Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
 
 ### Process and port controls
 
-- **✓ Recheck before stopping** *(PortGuard, Portlivo, Ports)* — The MVP includes listener identity rechecks, permission-aware stop controls and a bulk-stop preview.
-- **○ Recent exits and bounded recovery** *(Portlivo, process-compose, dekit)* — Keep recent runs visible with exit code and time. Consider opt-in retries with backoff and a retry limit.
-- **○ Bind address and connection detail** *(PortTray, PortGuard)* — Distinguish loopback, wildcard and specific interfaces, and show established TCP connections or UDP sockets in an optional diagnostic view.
+- [x] **✓ Recheck before stopping** *(PortGuard, Portlivo, Ports)* — The MVP includes listener identity rechecks, permission-aware stop controls and a bulk-stop preview.
+- [ ] **○ Recent exits and bounded recovery** *(Portlivo, process-compose, dekit)* — Keep recent runs visible with exit code and time. Consider opt-in retries with backoff and a retry limit.
+- [ ] **○ Bind address and connection detail** *(PortTray, PortGuard)* — Distinguish loopback, wildcard and specific interfaces, and show established TCP connections or UDP sockets in an optional diagnostic view.
 
 ### Optional / later phase
-6. **○ Docker containers & Homebrew services view** *(PortKiller by gupsammy, Portlivo)* — Show local Homebrew services and Docker containers alongside project services. Route stop actions through the owning service manager.
-7. **○ Companion CLI + Homebrew Cask distribution** *(localhost, PortRadar, Portlivo)* — Consider a cask and a lightweight CLI for status, start and stop operations in shell workflows.
-8. **○ Optional MCP server for AI coding agents** *(localhost, Portlivo, process-compose)* — Consider read-only port/service status and recent logs as the initial DevDock scope.
-9. **○ Named local HTTPS URLs** *(LocalCan, Laravel Herd, Portless)* — Compare LAN-discoverable `.local`, Herd’s `.test`, and Portless’s loopback-oriented `.localhost` before deciding whether to integrate an existing proxy.
-10. **○ Port and process notifications** *(PortKiller by gupsammy and productdevbook, Portlivo, process-compose)* — Consider separate alerts for new listeners on watched ports and unexpected exits of managed services.
+- [ ] **○ Docker containers & Homebrew services view** *(PortKiller by gupsammy, Portlivo)* — Show local Homebrew services and Docker containers alongside project services. Route stop actions through the owning service manager.
+- [ ] **○ Companion CLI + Homebrew Cask distribution** *(localhost, PortRadar, Portlivo)* — Consider a cask and a lightweight CLI for status, start and stop operations in shell workflows.
+- [ ] **○ Optional MCP server for AI coding agents** *(localhost, Portlivo, process-compose)* — Consider read-only port/service status and recent logs as the initial DevDock scope.
+- [ ] **○ Named local HTTPS URLs** *(LocalCan, Laravel Herd, Portless)* — Compare LAN-discoverable `.local`, Herd’s `.test`, and Portless’s loopback-oriented `.localhost` before deciding whether to integrate an existing proxy.
+- [ ] **○ Port and process notifications** *(PortKiller by gupsammy and productdevbook, Portlivo, process-compose)* — Consider separate alerts for new listeners on watched ports and unexpected exits of managed services.

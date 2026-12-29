@@ -40,21 +40,21 @@ Kaynaklar 29 Aralık 2026’da ürün belgeleri, sürüm notları ve depo README
 *(Özellikle [future.tr.md](future.tr.md) kapsamına henüz alınmamış fikirlere veya mevcut planı güçlendiren iyileştirmelere odaklanır.)*
 
 ### Yüksek uyum (hafif, günlük değer)
-1. **◐ Uyarlanabilir port taraması** *(PortTray, PortGuard)* — Tarama yöntemini seçmeden önce `lsof` ve `libproc` ile ölçüm yap. Açılışta hemen yenile, yalnız sayaç görünürken taramayı seyrekleştir, ekran kilitliyken veya uykudayken duraklat.
-2. **○ Genel kısayol ve aranabilir işlemler** *(PortRadar, PortGuard, Portlivo, Ports)* — Ayarlanabilir genel kısayolla port listesini aç. Arama paletine proje ve servis işlemleri eklenebilir.
-3. **◐ Framework, worktree ve başlatan uygulama** *(PortRadar, Portlivo, TidyPorts)* — Algılanan yığını ve belirlenebildiğinde çalışma kopyasını, başlatan terminali veya editörü göster. Aynı deponun eşzamanlı worktree’lerini ayır.
-4. **○ Sabit port izleme listesi (watchlist)** *(`PortRadar` kaynaklı)* — Sık kullanılan portları (`:3000`, `:5173`, `:8000`) menü çubuğu açılır penceresinin en üstüne sabitleyip anlık durum görmek ve tek tıkla boşaltmak.
-5. **◐ HTTP ve log hazırlığı** *(process-compose, dekit)* — MVP’deki TCP hazırlığı, başlatma zaman aşımı ve başarılı çıkış koşullarına isteğe bağlı HTTP veya log koşulu eklenebilir.
+- [ ] **◐ Uyarlanabilir port taraması** *(PortTray, PortGuard)* — Tarama yöntemini seçmeden önce `lsof` ve `libproc` ile ölçüm yap. Açılışta hemen yenile, yalnız sayaç görünürken taramayı seyrekleştir, ekran kilitliyken veya uykudayken duraklat.
+- [ ] **○ Genel kısayol ve aranabilir işlemler** *(PortRadar, PortGuard, Portlivo, Ports)* — Ayarlanabilir genel kısayolla port listesini aç. Arama paletine proje ve servis işlemleri eklenebilir.
+- [ ] **◐ Framework, worktree ve başlatan uygulama** *(PortRadar, Portlivo, TidyPorts)* — Algılanan yığını ve belirlenebildiğinde çalışma kopyasını, başlatan terminali veya editörü göster. Aynı deponun eşzamanlı worktree’lerini ayır.
+- [ ] **○ Sabit port izleme listesi (watchlist)** *(`PortRadar` kaynaklı)* — Sık kullanılan portları (`:3000`, `:5173`, `:8000`) menü çubuğu açılır penceresinin en üstüne sabitleyip anlık durum görmek ve tek tıkla boşaltmak.
+- [ ] **◐ HTTP ve log hazırlığı** *(process-compose, dekit)* — MVP’deki TCP hazırlığı, başlatma zaman aşımı ve başarılı çıkış koşullarına isteğe bağlı HTTP veya log koşulu eklenebilir.
 
 ### Süreç ve port kontrolleri
 
-- **✓ Durdurmadan önce yeniden doğrulama** *(PortGuard, Portlivo, Ports)* — MVP, dinleyici kimliğini yeniden doğrulamayı, izne bağlı durdurma kontrollerini ve toplu durdurma önizlemesini kapsıyor.
-- **○ Son kapanışlar ve sınırlı yeniden deneme** *(Portlivo, process-compose, dekit)* — Son çalıştırmaların çıkış kodunu ve kapanış saatini göster. İsteğe bağlı yeniden başlatma için artan bekleme süresi ve deneme sınırı değerlendirilebilir.
-- **○ Bağlama adresi ve bağlantı ayrıntıları** *(PortTray, PortGuard)* — Loopback, tüm arayüzler ve belirli arayüzleri ayır. Kurulmuş TCP bağlantılarını ve UDP soketlerini isteğe bağlı tanılama görünümünde göster.
+- [x] **✓ Durdurmadan önce yeniden doğrulama** *(PortGuard, Portlivo, Ports)* — MVP, dinleyici kimliğini yeniden doğrulamayı, izne bağlı durdurma kontrollerini ve toplu durdurma önizlemesini kapsıyor.
+- [ ] **○ Son kapanışlar ve sınırlı yeniden deneme** *(Portlivo, process-compose, dekit)* — Son çalıştırmaların çıkış kodunu ve kapanış saatini göster. İsteğe bağlı yeniden başlatma için artan bekleme süresi ve deneme sınırı değerlendirilebilir.
+- [ ] **○ Bağlama adresi ve bağlantı ayrıntıları** *(PortTray, PortGuard)* — Loopback, tüm arayüzler ve belirli arayüzleri ayır. Kurulmuş TCP bağlantılarını ve UDP soketlerini isteğe bağlı tanılama görünümünde göster.
 
 ### İsteğe bağlı / sonraki aşama
-6. **○ Docker konteynerleri ve Homebrew servisleri görünümü** *(gupsammy’nin PortKiller’ı, Portlivo)* — Proje servislerinin yanında Homebrew servislerini ve Docker konteynerlerini göster. Durdurma işlemini ilgili servis yöneticisine ilet.
-7. **○ Eşlikçi CLI + Homebrew Cask dağıtımı** *(localhost, PortRadar, Portlivo)* — Terminalden durum sorgulama, başlatma ve durdurma işlemleri için hafif bir CLI ve Homebrew cask değerlendirilebilir.
-8. **○ Yapay zekâ kodlama ajanları için isteğe bağlı MCP sunucusu** *(localhost, Portlivo, process-compose)* — İlk kapsam olarak salt okunur port/servis durumu ve son logların sunulması değerlendirilebilir.
-9. **○ Adlandırılmış yerel HTTPS adresleri** *(LocalCan, Laravel Herd, Portless)* — Mevcut bir ters vekil ile entegrasyon kararı öncesinde yerel ağda keşfedilen `.local`, Herd’ün `.test` ve Portless’ın loopback odaklı `.localhost` adreslerini karşılaştır.
-10. **○ Port ve süreç bildirimleri** *(gupsammy ve productdevbook’un PortKiller uygulamaları, Portlivo, process-compose)* — İzlenen porta yeni bir dinleyici geldiğinde ve yönetilen servis beklenmedik biçimde kapandığında ayrı bildirimler değerlendirilebilir.
+- [ ] **○ Docker konteynerleri ve Homebrew servisleri görünümü** *(gupsammy’nin PortKiller’ı, Portlivo)* — Proje servislerinin yanında Homebrew servislerini ve Docker konteynerlerini göster. Durdurma işlemini ilgili servis yöneticisine ilet.
+- [ ] **○ Eşlikçi CLI + Homebrew Cask dağıtımı** *(localhost, PortRadar, Portlivo)* — Terminalden durum sorgulama, başlatma ve durdurma işlemleri için hafif bir CLI ve Homebrew cask değerlendirilebilir.
+- [ ] **○ Yapay zekâ kodlama ajanları için isteğe bağlı MCP sunucusu** *(localhost, Portlivo, process-compose)* — İlk kapsam olarak salt okunur port/servis durumu ve son logların sunulması değerlendirilebilir.
+- [ ] **○ Adlandırılmış yerel HTTPS adresleri** *(LocalCan, Laravel Herd, Portless)* — Mevcut bir ters vekil ile entegrasyon kararı öncesinde yerel ağda keşfedilen `.local`, Herd’ün `.test` ve Portless’ın loopback odaklı `.localhost` adreslerini karşılaştır.
+- [ ] **○ Port ve süreç bildirimleri** *(gupsammy ve productdevbook’un PortKiller uygulamaları, Portlivo, process-compose)* — İzlenen porta yeni bir dinleyici geldiğinde ve yönetilen servis beklenmedik biçimde kapandığında ayrı bildirimler değerlendirilebilir.
