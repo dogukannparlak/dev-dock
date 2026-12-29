@@ -210,6 +210,20 @@ struct WorkspaceView: View {
                 Text(project.rootPath)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                if let notes = project.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "note.text")
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 2)
+                        Text(notes)
+                            .font(.callout)
+                            .foregroundStyle(.primary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(10)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                }
                 ForEach(Array(project.services.enumerated()), id: \.element.id) { index, rule in
                     ServiceCard(
                         project: project,

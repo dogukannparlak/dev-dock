@@ -7,23 +7,26 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
     public var rootPath: String
     public var services: [ServiceRule]
     public var tags: [String]
+    public var notes: String?
 
     public init(
         id: UUID = UUID(),
         name: String,
         rootPath: String,
         services: [ServiceRule] = [],
-        tags: [String] = []
+        tags: [String] = [],
+        notes: String? = nil
     ) {
         self.id = id
         self.name = name
         self.rootPath = rootPath
         self.services = services
         self.tags = tags
+        self.notes = notes
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, rootPath, services, tags
+        case id, name, rootPath, services, tags, notes
     }
 
     public init(from decoder: Decoder) throws {
@@ -33,6 +36,7 @@ public struct ProjectDefinition: Identifiable, Codable, Hashable, Sendable {
         self.rootPath = try container.decode(String.self, forKey: .rootPath)
         self.services = try container.decodeIfPresent([ServiceRule].self, forKey: .services) ?? []
         self.tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
+        self.notes = try container.decodeIfPresent(String.self, forKey: .notes)
     }
 
     @discardableResult

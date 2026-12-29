@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "DevDock",
+  "notes": "DevDock geliştirme sürümü (swift run DevDock). /Applications/DevDock.app kurulu sürümünden ayrı olarak değişiklikleri test etmek için kullanılır.",
   "services": [
     {
       "name": "Development app",

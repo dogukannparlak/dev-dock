@@ -14,6 +14,7 @@ Diskteki `devdock.json` değiştiğinde DevDock penceresi öne geldiği anda oto
 {
   "schemaVersion": 1,
   "name": "Proje Adı",
+  "notes": "DevDock'ta proje ekranının üstünde gösterilecek kısa not.",
   "services": [
     {
       "name": "Servis Adı",

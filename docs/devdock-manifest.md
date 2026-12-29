@@ -14,6 +14,7 @@ When `devdock.json` changes on disk, DevDock automatically surfaces a **Review &
 {
   "schemaVersion": 1,
   "name": "My Project",
+  "notes": "Short note shown at the top of the project in DevDock.",
   "services": [
     {
       "name": "Service Name",

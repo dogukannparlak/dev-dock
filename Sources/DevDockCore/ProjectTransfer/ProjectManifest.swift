@@ -5,12 +5,20 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
 
     public let schemaVersion: Int
     public let name: String
+    public let notes: String?
     public let services: [ManifestService]
+
+    public init(schemaVersion: Int, name: String, notes: String? = nil, services: [ManifestService]) {
+        self.schemaVersion = schemaVersion
+        self.name = name
+        self.notes = notes
+        self.services = services
+    }
 
     public static func decode(_ data: Data) throws -> Self {
         guard data.count <= maximumBytes else { throw ManifestError.fileTooLarge }
         guard let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              Set(fields.keys).isSubset(of: ["schemaVersion", "name", "services"]),
+              Set(fields.keys).isSubset(of: ["schemaVersion", "name", "notes", "services"]),
               let rows = fields["services"] as? [[String: Any]],
               rows.allSatisfy({ Set($0.keys).isSubset(of: ManifestService.fields) }),
               let manifest = try? JSONDecoder().decode(Self.self, from: data) else {
@@ -21,7 +29,13 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
     }
 
     public static func export(_ project: ProjectDefinition) throws -> Data {
-        let manifest = Self(schemaVersion: 1, name: project.name, services: project.services.map(ManifestService.init))
+        let trimmedNotes = project.notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let manifest = Self(
+            schemaVersion: 1,
+            name: project.name,
+            notes: trimmedNotes?.isEmpty == true ? nil : trimmedNotes,
+            services: project.services.map(ManifestService.init)
+        )
         try manifest.checkExportValues(project)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -43,7 +57,7 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
             )
             values.formUnion(resolved.redactedValues)
         }
-        let fields = [name] + services.flatMap { service in
+        let fields = [name, notes].compactMap { $0 } + services.flatMap { service in
             [service.name, service.command, service.workingDirectory, service.portVariable,
              service.browserTemplate, service.readinessLog, service.readinessPath].compactMap { $0 }
         }
