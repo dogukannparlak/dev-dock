@@ -83,8 +83,8 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 - [ ] Biliniyorsa çıkış sinyali de arayüzde gösterilir.
 - [x] MVP dinleyen TCP soketlerini `lsof` ile izler. Doğrulanan adres ve port gösterilir; tanımlanan ve gözlenen değerler ayrı tutulur.
 - [ ] Canlı süreçler için PID, çalışma süresi ile alınabilen CPU ve bellek ölçümleri gösterilir; incelenemeyen süreç veya dinleyicide ilgili ölçüm bilinmiyor olarak görünür.
-- [ ] **Uyarlanabilir port taraması** *(PortTray, PortGuard)*: Tarama yöntemini seçmeden önce `lsof` ve `libproc` ile ölçüm yap; açılışta hemen yenile, yalnız sayaç görünürken taramayı seyrekleştir, ekran kilitliyken veya uykudayken duraklat.
-- [ ] **Framework, worktree ve başlatan uygulama** *(PortRadar, Portlivo, TidyPorts)*: Algılanan yığını ve belirlenebildiğinde çalışma kopyasını, başlatan terminali veya editörü göster; aynı deponun eşzamanlı worktree’lerini ayır.
+- [ ] **✓ Uyarlanabilir port taraması** *(PortTray, PortGuard)*: Tarama yöntemini seçmeden önce `lsof` ve `libproc` ile ölçüm yap; açılışta hemen yenile, yalnız sayaç görünürken taramayı seyrekleştir, ekran kilitliyken veya uykudayken duraklat.
+- [ ] **✓ Framework, worktree ve başlatan uygulama** *(PortRadar, Portlivo, TidyPorts)*: Algılanan yığını ve belirlenebildiğinde çalışma kopyasını, başlatan terminali veya editörü göster; aynı deponun eşzamanlı worktree’lerini ayır.
 
 ### Port çakışma koruması
 
@@ -126,14 +126,14 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
   - [ ] Menü çubuğu simgesinde çalışan servis sayısı canlı gösterilir.
   - [x] Menü çubuğundan tanımlı projeler için tek tıkla **Başlat**, **Durdur** ve **Ana Pencereyi Göster** sunulur.
   - [ ] Simgeye tıklandığında çalışan ve sık kullanılan projeler kompakt açılır pencerede listelenir; tek tıkla **Yeniden Başlat** ve **Tarayıcıda Aç** da sunulur.
-  - [ ] **Sabit port izleme listesi (watchlist)** *(PortRadar)*: Sık kullanılan portları (`:3000`, `:5173`, `:8000`) menü çubuğu açılır penceresinin en üstüne sabitleyip anlık durum görmek ve tek tıkla boşaltmak.
+  - [ ] **✓ Sabit port izleme listesi (watchlist)** *(PortRadar)*: Sık kullanılan portları (`:3000`, `:5173`, `:8000`) menü çubuğu açılır penceresinin en üstüne sabitleyip anlık durum görmek ve tek tıkla boşaltmak.
 
 ### Grup başlatma (Profile / Stack)
 
 - [x] Hepsini Başlat proje sırasını izler. Portsuz uzun süreli serviste sürecin başlaması, portlu serviste beklenen TCP dinleyicisi ve tek seferlik işte çıkış kodu 0 beklenir. DevDock tarafından yönetilen hazır servis yeniden kullanılır. Servis zaten başlıyorsa mevcut çalıştırma beklenir. Yeni yığın başlangıcında tek seferlik iş tekrar çalışır.
 - [x] Hazır olma veya tamamlanma için servis başına varsayılan 30 saniyelik başlatma zaman aşımı uygulanır. Hata, port çakışması veya zaman aşımı sonraki adımları bekletir. Uygun çakışma işlemi bekleyen denemeyi sürdürebilir. Zaman aşımında yalnız o denemenin yönetilen süreci durdurulur. Sorunlu bağımlılık gösterilir ve daha önce başarıyla başlayan servisler inceleme veya Hepsini Durdur için açık kalır.
 - [x] İptal, sıradaki servisler başlamadan bekleyen başlatma dizisini keser. Hepsini Durdur bekleyen başlatmayı da iptal eder ve hâlâ başlamakta olanlar dahil projedeki tüm etkin yönetilen süreçleri durdurur. İsimli profiller ve otomatik kurtarma sonraki aşamadadır.
-- [ ] **HTTP ve log hazırlığı** *(process-compose, dekit)*: MVP’deki TCP hazırlığı, başlatma zaman aşımı ve başarılı çıkış koşullarına isteğe bağlı HTTP veya log koşulu eklenebilir.
+- [ ] **✓ HTTP ve log hazırlığı** *(process-compose, dekit)*: MVP’deki TCP hazırlığı, başlatma zaman aşımı ve başarılı çıkış koşullarına isteğe bağlı HTTP veya log koşulu eklenebilir.
 
 ### Hızlı kısayollar ve proje tarayıcısı
 - **Karşılaştırma:** ◐ `Portlivo` editör işlemleri sunar, `Ports` sürecin terminalini açar ve `Portman` süreç bilgilerini kopyalar. Birden çok kökten toplu içe aktarma ayrı bir planlanan akıştır.
@@ -142,7 +142,7 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
   - [x] Çalışan portlu servis kartında tek tıkla **Tarayıcıda Aç** (`http://localhost:<etkinPort>`).
   - [ ] Her proje kartında tek tıkla **Finder'da Aç**, **IDE / Editörde Aç** (ayarlanabilir) ve **Adresi / Yolu Kopyala**.
   - [ ] **Proje klasörü tarayıcısı:** `~/Documents/Projects` (ve eklenen diğer kök klasörleri) tarar, henüz eklenmemiş projeleri otomatik algılanan kural önizlemesiyle listeler ve **tek tıkla içe aktarma** sunar.
-  - [ ] **Genel kısayol ve aranabilir işlemler** *(PortRadar, PortGuard, Portlivo, Ports)*: Ayarlanabilir genel kısayolla port listesini açma ve arama paletine proje/servis işlemleri ekleme.
+  - [ ] **✓ Genel kısayol ve aranabilir işlemler** *(PortRadar, PortGuard, Portlivo, Ports)*: Ayarlanabilir genel kısayolla port listesini açma ve arama paletine proje/servis işlemleri ekleme.
 
 ### Yerel macOS tasarımı
 - [x] Swift 6, SwiftUI + AppKit, macOS 26+ üzerinde Liquid Glass, sistem açık/koyu teması, gradyansız düz renkler ve tam İngilizce + Türkçe arayüz desteği.

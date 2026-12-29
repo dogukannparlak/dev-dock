@@ -83,8 +83,8 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 - [ ] Show the exit signal in the UI when available.
 - [x] Use TCP listener data from `lsof` for the MVP. Show the verified address and port, keeping configured values distinguishable from observed values.
 - [ ] Show PID, uptime and available CPU and memory for live processes; display an unknown status for measurements that cannot be inspected.
-- [ ] **Adaptive port scanning** *(PortTray, PortGuard)*: Measure `lsof` and `libproc` before choosing a scanner; refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
-- [ ] **Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)*: Show the detected stack, checkout and originating terminal or editor when identifiable; keep simultaneous worktrees of one repo distinct.
+- [ ] **✓ Adaptive port scanning** *(PortTray, PortGuard)*: Measure `lsof` and `libproc` before choosing a scanner; refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
+- [ ] **✓ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)*: Show the detected stack, checkout and originating terminal or editor when identifiable; keep simultaneous worktrees of one repo distinct.
 
 ### Port conflict guard
 
@@ -126,14 +126,14 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
   - [ ] Menu bar icon displays a live count of running services.
   - [x] Menu bar offers one-click **Start**, **Stop**, and **Show Main Window** for configured projects.
   - [ ] Clicking opens a compact popover with running and favorite projects, also offering one-click **Restart** and **Open in Browser**.
-  - [ ] **Pinned port watchlist** *(PortRadar)*: Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
+  - [ ] **✓ Pinned port watchlist** *(PortRadar)*: Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
 
 ### Group launch (Profile / Stack)
 
 - [x] Start All follows the project's configured order. Each step waits for process spawn for a portless long-running service, the expected TCP listener for a port-bound service, or exit 0 for a one-shot job. A service already managed and ready is reused. For a service already starting, wait for its existing run. A one-shot job runs again for a new stack start.
 - [x] Use a per-service startup timeout (30 seconds by default) for readiness or completion. A failed, occupied or timed-out step blocks subsequent starts. An eligible conflict action can resume the blocked attempt. On timeout, stop only that attempt's managed run. Show the failing dependency and leave earlier successful services running for inspection or Stop All.
 - [x] Cancel stops the pending sequence before starting further services. Stop All also cancels a pending start and stops every active managed run in that project, including a run still starting. Named profiles and automatic recovery are planned follow-ons.
-- [ ] **HTTP and log readiness** *(process-compose, dekit)*: Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
+- [ ] **✓ HTTP and log readiness** *(process-compose, dekit)*: Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
 
 ### Quick shortcuts & project scanner
 - **Comparison:** ◐ `Portlivo` provides editor actions, `Ports` opens the owning terminal and `Portman` copies process details. Multi-root bulk import is a separate planned workflow.
@@ -142,7 +142,7 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
   - [x] One-click **Open in Browser** (`http://localhost:<effectivePort>`) on active port-bound service cards.
   - [ ] One-click actions on every project card: **Open in Finder**, **Open in IDE / Editor** (configurable), and **Copy URL / Path**.
   - [ ] **Workspace scanner:** Scans `~/Documents/Projects` (and user-added root folders), lists untracked repositories with auto-detected rule previews, and supports **one-click import**.
-  - [ ] **Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)*: Open the port list with a configurable global shortcut and add project/service actions to a searchable command palette.
+  - [ ] **✓ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)*: Open the port list with a configurable global shortcut and add project/service actions to a searchable command palette.
 
 ### Native macOS design
 - [x] Swift 6, SwiftUI + AppKit, Liquid Glass on macOS 26+, system light/dark appearance, flat colors (no gradients), and full English + Turkish localization.
