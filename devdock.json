@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "DevDock",
+  "services": [
+    {
+      "name": "Development app",
+      "command": "swift run DevDock",
+      "injectPort": false
+    }
+  ]
+}
