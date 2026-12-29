@@ -35,7 +35,7 @@ Karşılaştırma, [benzer uygulamalar araştırmasını](similar-apps.tr.md) ve
 
 ## 1. Proje ve Servis Kuralları
 
-Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizleme ve açık onay gerektirir.
+Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizleme ve açık onay gerektirir. Yönetilen manifestler, kayıtlı proje köküne bağlı olarak uygulamanın oluşturduğu ayrı klasörde tutulabilir.
 
 ### Çoklu servis kuralı
 

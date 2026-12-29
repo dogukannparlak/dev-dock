@@ -111,3 +111,8 @@
 "The manifest could not be read or written." = "The manifest could not be read or written.";
 "Review command text for inline secrets before saving." = "Review command text for inline secrets before saving.";
 "Environment files and values are excluded." = "Environment files and values are excluded.";
+"Project Manifest" = "Project Manifest";
+"Show Managed Manifest in Finder" = "Show Managed Manifest in Finder";
+"Review Managed Manifest Changes" = "Review Managed Manifest Changes";
+"Create the managed manifest first." = "Create the managed manifest first.";
+"The managed manifest is not linked to a registered project." = "The managed manifest is not linked to a registered project.";

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct ManifestExportView: View {
@@ -5,6 +6,7 @@ struct ManifestExportView: View {
         let id = UUID()
         let data: Data
         let directory: URL
+        var managedProjectID: UUID?
     }
 
     let draft: Draft
@@ -28,7 +30,13 @@ struct ManifestExportView: View {
                 Button(L10n.text("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L10n.text("Save JSON")) {
                     do {
-                        if try ManifestFiles.save(draft.data, in: draft.directory) { dismiss() }
+                        if let projectID = draft.managedProjectID {
+                            let file = try ManifestFiles.managed.create(draft.data, for: projectID)
+                            dismiss()
+                            NSWorkspace.shared.activateFileViewerSelecting([file])
+                        } else if try ManifestFiles.save(draft.data, in: draft.directory) {
+                            dismiss()
+                        }
                     } catch {
                         self.error = ManifestFiles.message(error)
                     }

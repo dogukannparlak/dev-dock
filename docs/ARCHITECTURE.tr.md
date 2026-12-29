@@ -23,3 +23,4 @@ DevDock, Swift 6 ile yazılan (ana pencere + menü çubuğu) bir macOS uygulamas
 - `DevDockCore/Ports` `lsof` ile IPv4/IPv6 bağlama kontrollerini birleştirir. Harici durdurma, kimliği belirlenebilen, aynı kullanıcıya ait ve etkileşimli kabuk kökenli geliştirme süreçleriyle sınırlıdır.
 - `DevDockCore/Runtime` port ayırma ve yaşam döngüsü geçişlerini tek aktörde yönetir. `DevDock/Workspace` saklama ve sıralı başlatma ekler. `DevDock/Views` pencere ve menü çubuğunda aynı durumu kullanır.
 - `DevDockCore/ProjectTransfer` sürümlü dosya modelini, doğrulamayı ve içe aktarma planını yönetir. Dosya pencereleri ve önizleme `DevDock` içinde kalır.
+- Yönetilen manifest yolları kayıtlı proje UUID’siyle belirlenir. Bu konumdan içe aktarma planlanırken çalışma kökü proje kaydından alınır.

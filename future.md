@@ -35,7 +35,7 @@ The first release covers manually configured projects and reviewed suggestions f
 
 ## 1. Project & Service Rules
 
-Manual [manifest import and export](README.md#project-manifest) use a scoped preview and explicit save.
+Manual [manifest import and export](README.md#project-manifest) use a scoped preview and explicit save. Managed manifests may live in an application-owned directory with an explicit link to the registered project root.
 
 ### Multi-service projects
 

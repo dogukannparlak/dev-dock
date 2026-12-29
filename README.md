@@ -31,7 +31,9 @@ swift run DevDock
 
 ## Project manifest
 
-Choose **Import JSON**, review the project and service changes, then select **Save Changes**. The manifest's parent folder is the project root. Services are matched by ID when present, or by exact name when the ID is absent. Existing order and services absent from the file are kept. Import never launches a service.
+In **Project Manifest**, choose **Show Managed Manifest in Finder**. On first use, review and save the file. Subsequent opens reveal the existing file for editing without replacing it. Each registered project has its own file at `~/Library/Application Support/DevDock/Manifests/<project-id>/devdock.json`. After editing, choose **Review Managed Manifest Changes** to preview and save. This file uses the registered project root for relative working directories. Saving never starts a service.
+
+Choose **Import JSON**, review the project and service changes, then select **Save Changes**. For files outside the managed folder, the manifest's parent folder is the project root. Services are matched by ID when present, or by exact name when the ID is absent. Existing order and services absent from the file are kept. Import never launches a service.
 
 **Export JSON** shows the exact file before saving. The format omits local environment values, env files, temporary overrides, absolute project paths and logs. Export also blocks known local environment values copied into portable fields. Review command literals for any credentials entered directly.
 

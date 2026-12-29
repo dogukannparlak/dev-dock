@@ -23,3 +23,4 @@ DevDock is a Swift 6 macOS application (window + menu bar extra) built as a Swif
 - `DevDockCore/Ports` combines `lsof` with IPv4/IPv6 bind checks. External stop is limited to identifiable same-user development processes with an interactive shell ancestor.
 - `DevDockCore/Runtime` owns run reservations and lifecycle transitions in one actor. `DevDock/Workspace` adds persistence and ordered launch coordination, and `DevDock/Views` shares that state across the window and menu bar.
 - `DevDockCore/ProjectTransfer` owns the versioned DTO, validation and import plan. AppKit file panels and SwiftUI previews stay in `DevDock`.
+- Managed manifest paths are keyed by the registered project UUID. The workspace registry supplies the execution root when planning imports from that location.

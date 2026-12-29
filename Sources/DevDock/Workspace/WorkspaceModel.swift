@@ -66,9 +66,12 @@ final class WorkspaceModel {
         return save(updated)
     }
 
-    func previewImport(_ manifest: ProjectManifest, root: URL) throws -> ProjectImportPlan {
-        let existing = projects.first { canonicalRoot($0) == root.standardizedFileURL.resolvingSymlinksInPath() }
-        return try ProjectImportPlan(manifest: manifest, root: root, existing: existing)
+    func previewImport(from file: URL) throws -> ProjectImportPlan {
+        let linked = try ManifestFiles.managed.project(for: file, projects: projects)
+        let root = linked.map(canonicalRoot) ?? file.deletingLastPathComponent()
+            .standardizedFileURL.resolvingSymlinksInPath()
+        let existing = linked ?? projects.first { canonicalRoot($0) == root }
+        return try ProjectImportPlan(manifest: ManifestFiles.read(file), root: root, existing: existing)
     }
 
     func applyImport(_ plan: ProjectImportPlan) -> Bool {

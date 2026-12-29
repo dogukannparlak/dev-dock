@@ -111,3 +111,8 @@
 "The manifest could not be read or written." = "Manifest okunamadı veya yazılamadı.";
 "Review command text for inline secrets before saving." = "Kaydetmeden önce komut metninde sır olup olmadığını kontrol edin.";
 "Environment files and values are excluded." = "Ortam dosyaları ve değerleri aktarılmaz.";
+"Project Manifest" = "Proje Manifesti";
+"Show Managed Manifest in Finder" = "Yönetilen Manifesti Finder’da Göster";
+"Review Managed Manifest Changes" = "Yönetilen Manifest Değişikliklerini Önizle";
+"Create the managed manifest first." = "Önce yönetilen manifesti oluşturun.";
+"The managed manifest is not linked to a registered project." = "Yönetilen manifest kayıtlı bir projeye bağlı değil.";

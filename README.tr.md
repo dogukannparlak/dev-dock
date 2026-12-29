@@ -31,7 +31,9 @@ swift run DevDock
 
 ## Proje manifesti
 
-**JSON İçe Aktar** ile dosyayı seçin, proje ve servis değişikliklerini inceleyin, ardından **Değişiklikleri Kaydet** ile onaylayın. Dosyanın bulunduğu klasör proje köküdür. Servisler kimlik varsa kimlikle, yoksa tam adla eşleşir. Mevcut sıra ve dosyada yer almayan servisler korunur. İçe aktarma servis başlatmaz.
+**Proje Manifesti** menüsünden **Yönetilen Manifesti Finder’da Göster** seçeneğini açın. İlk kullanımda dosyayı önizleyip kaydedin. Sonraki açılışlarda mevcut dosya düzenlenmek üzere Finder’da gösterilir. Her kayıtlı projenin ayrı dosyası `~/Library/Application Support/DevDock/Manifests/<proje-kimliği>/devdock.json` konumundadır. Düzenlemeden sonra **Yönetilen Manifest Değişikliklerini Önizle** ile değişiklikleri inceleyip kaydedin. Göreli çalışma dizinleri kayıtlı proje kökünden çözülür. Kaydetme servis başlatmaz.
+
+**JSON İçe Aktar** ile dosyayı seçin, proje ve servis değişikliklerini inceleyin, ardından **Değişiklikleri Kaydet** ile onaylayın. Yönetilen klasör dışındaki dosyalarda, dosyanın bulunduğu klasör proje kökü olur. Servisler kimlik varsa kimlikle, yoksa tam adla eşleşir. Mevcut sıra ve dosyada yer almayan servisler korunur. İçe aktarma servis başlatmaz.
 
 **JSON Dışa Aktar**, kaydetmeden önce dosyanın tamamını gösterir. Yerel ortam değerleri, env dosyaları, geçici port seçimleri, mutlak proje yolları ve loglar dosyaya girmez. Taşınabilir alanlarda bilinen bir yerel ortam değeri bulunursa dışa aktarma durur. Komuta doğrudan yazılmış kimlik bilgilerini önizlemede kontrol edin.
 

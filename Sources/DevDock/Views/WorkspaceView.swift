@@ -1,3 +1,4 @@
+import AppKit
 import DevDockCore
 import SwiftUI
 
@@ -109,14 +110,18 @@ struct WorkspaceView: View {
                 .disabled(!project.services.contains { model.snapshot(project: project, rule: $0).state.isActive }
                           && model.stackProjectID != project.id)
             Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
-            Button(L10n.text("Export JSON"), systemImage: "square.and.arrow.up") { exportManifest(project) }
+            Menu(L10n.text("Project Manifest"), systemImage: "doc.text") {
+                Button(L10n.text("Export JSON")) { exportManifest(project) }
+                Button(L10n.text("Show Managed Manifest in Finder")) { showManagedManifest(project) }
+                Button(L10n.text("Review Managed Manifest Changes")) { reviewManagedManifest(project) }
+            }
         }
     }
 
     private func importManifest() {
         do {
-            guard let (manifest, root) = try ManifestFiles.selectImport() else { return }
-            importPlan = try model.previewImport(manifest, root: root)
+            guard let file = ManifestFiles.selectImport() else { return }
+            importPlan = try model.previewImport(from: file)
         } catch {
             model.message = ManifestFiles.message(error)
         }
@@ -126,6 +131,32 @@ struct WorkspaceView: View {
         do {
             exportDraft = .init(data: try ProjectManifest.export(project),
                                 directory: URL(fileURLWithPath: project.rootPath, isDirectory: true))
+        } catch {
+            model.message = ManifestFiles.message(error)
+        }
+    }
+
+    private func showManagedManifest(_ project: ProjectDefinition) {
+        do {
+            if let file = try ManifestFiles.managed.existingFile(for: project.id) {
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            } else {
+                let destination = ManifestFiles.managed.file(for: project.id)
+                exportDraft = .init(data: try ProjectManifest.export(project),
+                                    directory: destination.deletingLastPathComponent(),
+                                    managedProjectID: project.id)
+            }
+        } catch {
+            model.message = ManifestFiles.message(error)
+        }
+    }
+
+    private func reviewManagedManifest(_ project: ProjectDefinition) {
+        do {
+            guard let file = try ManifestFiles.managed.existingFile(for: project.id) else {
+                throw ManagedManifestDirectory.LocationError.missingManifest
+            }
+            importPlan = try model.previewImport(from: file)
         } catch {
             model.message = ManifestFiles.message(error)
         }
