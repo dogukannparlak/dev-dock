@@ -39,12 +39,12 @@ Product docs, release notes and repository READMEs were checked on December 29, 
 
 *(Focusing on ideas not yet committed to [future.md](../future.md) or upgrades to existing planned items.)*
 
-### High fit (lightweight, daily value — added to `future.md`)
-- [ ] **✓ Adaptive port scanning** *(PortTray, PortGuard)* — Measure `lsof` and `libproc` before choosing a scanner. Refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
-- [ ] **✓ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)* — Use a configurable global shortcut to open the port list. A searchable palette can add project and service actions.
-- [ ] **✓ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)* — Show the detected stack, checkout and originating terminal or editor when identifiable. Keep simultaneous worktrees of one repo distinct.
-- [ ] **✓ Pinned port watchlist** *(from `PortRadar`)* — Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
-- [ ] **✓ HTTP and log readiness** *(process-compose, dekit)* — Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
+### High fit (lightweight, daily value — implemented in `future.md`)
+- [x] **✓ Adaptive port scanning** *(PortTray, PortGuard)* — Measure `lsof` and `libproc` before choosing a scanner. Refresh on open, reduce scanning while only the badge is visible, and suspend on lock or sleep.
+- [x] **✓ Global access and searchable actions** *(PortRadar, PortGuard, Portlivo, Ports)* — Use a configurable global shortcut to open the port list. A searchable palette can add project and service actions.
+- [x] **✓ Framework, worktree and launch attribution** *(PortRadar, Portlivo, TidyPorts)* — Show the detected stack, checkout and originating terminal or editor when identifiable. Keep simultaneous worktrees of one repo distinct.
+- [x] **✓ Pinned port watchlist** *(from `PortRadar`)* — Pin frequently used ports (`:3000`, `:5173`, `:8000`) at the top of the menu bar popover for instant open/closed checks and one-click freeing.
+- [x] **✓ HTTP and log readiness** *(process-compose, dekit)* — Extend the MVP's TCP readiness, startup timeout and successful-exit checks with optional HTTP or log conditions.
 
 ### Process and port controls
 
