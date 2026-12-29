@@ -99,28 +99,6 @@ struct WorkspaceView: View {
                 if closeAfter { discovery = nil }
             }
         }
-        .safeAreaInset(edge: .top) {
-            if let message = model.message {
-                HStack(spacing: 10) {
-                    Image(systemName: "info.circle")
-                        .foregroundStyle(.secondary)
-                    Text(message)
-                        .font(.callout)
-                        .lineLimit(2)
-                    Spacer(minLength: 0)
-                    Button(L10n.text("Close"), systemImage: "xmark") {
-                        model.message = nil
-                    }
-                    .buttonStyle(.plain)
-                    .labelStyle(.iconOnly)
-                    .help(L10n.text("Close"))
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.bar)
-                .overlay(alignment: .bottom) { Divider() }
-            }
-        }
         .safeAreaInset(edge: .bottom) { ConsolePins(model: model) }
         .sheet(item: $importPlan) { plan in
             ManifestImportView(plan: plan) {
@@ -198,7 +176,28 @@ struct WorkspaceView: View {
 
     private func projectDetail(_ project: ProjectDefinition) -> some View {
         let drift = (manifestRefreshTick >= 0) ? model.manifestDriftPlan(for: project) : nil
-        return ScrollView {
+        return VStack(spacing: 0) {
+            if let message = model.message {
+                HStack(spacing: 10) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(.secondary)
+                    Text(message)
+                        .font(.callout)
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
+                    Button(L10n.text("Close"), systemImage: "xmark") {
+                        model.message = nil
+                    }
+                    .buttonStyle(.plain)
+                    .labelStyle(.iconOnly)
+                    .help(L10n.text("Close"))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.bar)
+                .overlay(alignment: .bottom) { Divider() }
+            }
+            ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let drift {
                     ManifestDriftBanner(
@@ -240,6 +239,7 @@ struct WorkspaceView: View {
             .padding(24)
             .frame(maxWidth: 980)
             .frame(maxWidth: .infinity)
+        }
         }
         .navigationTitle(project.name)
         .toolbar {

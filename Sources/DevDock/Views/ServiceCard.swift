@@ -68,9 +68,17 @@ struct ServiceCard: View {
                 }
                 ServiceDiagnostics(snapshot: snapshot, inventory: model.ports.inventory)
                 if let diagnostic = OutputDiagnostic.detect(in: snapshot.output) {
-                    Label(diagnosticText(diagnostic), systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
+                    HStack(spacing: 8) {
+                        Label(diagnosticText(diagnostic), systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.orange)
+                        if diagnostic == .dockerDaemonUnavailable, let containerApp = installedContainerApp() {
+                            Button(L10n.text("Open") + " \(containerApp.name)") {
+                                NSWorkspace.shared.open(containerApp.url)
+                            }
+                            .controlSize(.small)
+                        }
+                    }
                 }
                 if let error = snapshot.error {
                     Text(L10n.error(error)).foregroundStyle(.red)
@@ -187,6 +195,9 @@ struct ServiceCard: View {
     private func diagnosticText(_ diagnostic: OutputDiagnostic) -> String {
         switch diagnostic {
         case .dockerDaemonUnavailable:
+            if installedContainerApp() == nil {
+                return L10n.text("OrbStack or Docker Desktop is not installed.")
+            }
             return L10n.text("Docker / OrbStack is not running. Start it first.")
         case .connectionRefused(let endpoint):
             if let endpoint {
@@ -197,7 +208,20 @@ struct ServiceCard: View {
             return L10n.text("Port is already in use by another process.")
         case .missingDependency:
             return L10n.text("Missing dependency or virtual environment.")
+        case .missingDatabaseExtension(let ext):
+            return "\(L10n.text("Missing PostgreSQL extension")) (\(ext))."
         }
+    }
+
+    private func installedContainerApp() -> (name: String, url: URL)? {
+        let candidates = [
+            ("OrbStack", "/Applications/OrbStack.app"),
+            ("Docker", "/Applications/Docker.app")
+        ]
+        for (name, path) in candidates where FileManager.default.fileExists(atPath: path) {
+            return (name, URL(fileURLWithPath: path))
+        }
+        return nil
     }
 
     private func start() {

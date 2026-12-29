@@ -238,3 +238,6 @@
 "Language" = "Dil";
 "App language" = "Uygulama dili";
 "System" = "Sistem";
+"OrbStack or Docker Desktop is not installed." = "OrbStack veya Docker Desktop kurulu değil.";
+"Missing PostgreSQL extension" = "PostgreSQL eklentisi eksik";
+"This service uses a fixed port, so automatic +1 cannot be applied." = "Bu servis sabit portlu ({PORT} veya port değişkeni kapalı); otomatik +1 uygulanamaz.";

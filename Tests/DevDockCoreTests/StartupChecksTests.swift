@@ -94,5 +94,11 @@ func outputDiagnosticsDetectCommonFailures() {
     let missing = "ModuleNotFoundError: No module named 'fastapi'"
     #expect(OutputDiagnostic.detect(in: missing) == .missingDependency)
 
+    let flaskMissing = "/usr/bin/python3: No module named flask"
+    #expect(OutputDiagnostic.detect(in: flaskMissing) == .missingDependency)
+
+    let pgvector = #"asyncpg.exceptions.UndefinedFileError: could not access file "$libdir/vector": No such file"#
+    #expect(OutputDiagnostic.detect(in: pgvector) == .missingDatabaseExtension("pgvector"))
+
     #expect(OutputDiagnostic.detect(in: "Uvicorn running on https://127.0.0.1:8000") == nil)
 }

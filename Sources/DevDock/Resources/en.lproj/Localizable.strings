@@ -238,3 +238,6 @@
 "Language" = "Language";
 "App language" = "App language";
 "System" = "System";
+"OrbStack or Docker Desktop is not installed." = "OrbStack or Docker Desktop is not installed.";
+"Missing PostgreSQL extension" = "Missing PostgreSQL extension";
+"This service uses a fixed port, so automatic +1 cannot be applied." = "This service uses a fixed port, so automatic +1 cannot be applied.";

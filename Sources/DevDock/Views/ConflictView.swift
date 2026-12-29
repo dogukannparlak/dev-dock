@@ -29,7 +29,13 @@ struct ConflictView: View {
                         .foregroundStyle(.secondary)
                 }
                 if let error { Text(error).foregroundStyle(.red) }
-                if current.occupied.canChangePort { alternativePort(current) }
+                if current.occupied.canChangePort {
+                    alternativePort(current)
+                } else {
+                    Text(L10n.text("This service uses a fixed port, so automatic +1 cannot be applied."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 HStack {
                     Button(L10n.text("Cancel")) { model.conflict = nil }
                         .keyboardShortcut(.cancelAction)

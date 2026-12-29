@@ -6,6 +6,7 @@ public enum OutputDiagnostic: Equatable, Sendable {
     case connectionRefused(String?)
     case addressInUse
     case missingDependency
+    case missingDatabaseExtension(String)
 
     public static func detect(in output: String) -> OutputDiagnostic? {
         guard !output.isEmpty else { return nil }
@@ -18,6 +19,9 @@ public enum OutputDiagnostic: Equatable, Sendable {
             || lower.contains("is the docker daemon running") {
             return .dockerDaemonUnavailable
         }
+        if lower.contains("$libdir/vector") || lower.contains("extension \"vector\" is not available") {
+            return .missingDatabaseExtension("pgvector")
+        }
         if lower.contains("eaddrinuse") || lower.contains("address already in use") {
             return .addressInUse
         }
@@ -25,6 +29,7 @@ public enum OutputDiagnostic: Equatable, Sendable {
             return .connectionRefused(extractEndpoint(from: tail))
         }
         if lower.contains("modulenotfounderror")
+            || lower.contains("no module named")
             || lower.contains("cannot find module")
             || lower.contains("command not found") {
             return .missingDependency
