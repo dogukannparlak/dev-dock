@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Bilingual competitor research and similar apps reference (`docs/similar-apps.md`, `tr/similar-apps.tr.md`) with candidate features for DevDock.
 - Detailed feature specifications in `future.md` and `tr/future.tr.md` (multi-service rules, port override/conflict guard, external `lsof` detection, process-group clean shutdown, menu bar controls, profiles/stacks, shortcuts & project scanner).
 - Standardized bilingual agent instructions (`AGENTS.md`, `tr/AGENTS.tr.md`) and `CLAUDE.md` pointer via `agents-md` skill.
 - Bilingual feature plan (`future.md`, `tr/future.tr.md`) and planning-only guard in `AGENTS.md`.
