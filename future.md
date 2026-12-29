@@ -10,7 +10,7 @@ The comparison uses [the similar-apps research](docs/similar-apps.md) and three 
 - **◐ Partial overlap** — Similar apps cover part of the workflow, while DevDock extends or combines it.
 - **★ DevDock focus** — A workflow whose exact form was not confirmed in the compared apps.
 
-> **Stage:** MVP implementation. The checklist is implemented. The candidate table is separate from the committed scope. See the [README](README.md) for current coverage.
+> **Stage:** MVP core is implemented; current focus is UX polish, missing interface flows and fixing review findings. See the [UX review](docs/ux-review.md) and [README](README.md) for current coverage.
 
 ## Feature Overview & Similar-Apps Comparison
 
@@ -146,6 +146,20 @@ Manual [manifest import and export](README.md#project-manifest) use a scoped pre
 
 ### Native macOS design
 - [x] Swift 6, SwiftUI + AppKit, Liquid Glass on macOS 26+, system light/dark appearance, flat colors (no gradients), and full English + Turkish localization.
+
+---
+
+## 5. User Experience & Interface Polish
+
+See [docs/ux-review.md](docs/ux-review.md) for the full code-backed audit and prioritized bug list.
+
+- [ ] **Port search:** Live search and filtering in the Ports sheet (`PortListView`) and command palette by port number, process name or project.
+- [ ] **Automatic nearest free port (opt-in):** When the default port is occupied, optionally pick the nearest free port by incrementing (`+1`) or querying the port monitor while preserving safe confirmation for stack dependencies.
+- [ ] **Web UI launcher (service & project):** One-click open-in-browser action when a running service or project exposes an HTTP/web UI, avoiding misleading browser links on non-HTTP TCP ports (databases, caches, etc.).
+- [ ] **Open-in-browser in Ports view:** Direct open-in-browser action for managed, external and pinned listeners in `PortListView` when a web/HTTP interface is available.
+- [ ] **Panel deletion & reordering:** Confirmed project deletion (checking active runs), service rule deletion, and service startup reordering directly in the main workspace.
+- [ ] **Settings tab / window (`Settings`):** Consolidate scattered preferences (default editor, global port shortcut, workspace scan roots, port conflict behavior, app updates) into a native macOS Settings window (`⌘,`).
+- [ ] **Full-row Output toggle:** Make the entire `Output` header bar in `ServiceCard` clickable to expand/collapse logs rather than only the small disclosure chevron.
 
 ---
 

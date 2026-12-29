@@ -10,7 +10,7 @@ Karşılaştırma, [benzer uygulamalar araştırmasını](similar-apps.tr.md) ve
 - **◐ Kısmi örtüşme** — Benzer uygulamalar akışın bir bölümünü kapsar; DevDock bunu genişletir veya birleştirir.
 - **★ DevDock odağı** — Karşılaştırılan uygulamalarda aynı biçimi doğrulanamayan iş akışı.
 
-> **Aşama:** MVP uygulaması. Kontrol listesi uygulandı. Sondaki aday tablosu bu kapsamın dışında. Güncel kapsam [README](../README.tr.md) dosyasındadır.
+> **Aşama:** MVP çekirdeği tamamlandı; odak kullanıcı deneyimi iyileştirmeleri, eksik arayüz akışları ve incelemede bulunan hataların giderilmesindedir. Ayrıntılı inceleme [UX incelemesi](ux-review.tr.md) dosyasındadır. Güncel kapsam [README](../README.tr.md) dosyasındadır.
 
 ## Özellik Özeti ve Benzer Uygulama Karşılaştırması
 
@@ -146,6 +146,20 @@ Elle [manifest içe ve dışa aktarma](../README.tr.md#proje-manifesti) önizlem
 
 ### Yerel macOS tasarımı
 - [x] Swift 6, SwiftUI + AppKit, macOS 26+ üzerinde Liquid Glass, sistem açık/koyu teması, gradyansız düz renkler ve tam İngilizce + Türkçe arayüz desteği.
+
+---
+
+## 5. Kullanıcı Deneyimi ve Arayüz İyileştirmeleri
+
+Ayrıntılı kod taraması ve önceliklendirilmiş hata listesi için bkz. [tr/ux-review.tr.md](ux-review.tr.md).
+
+- [ ] **Port arama:** Portlar ekranında (`PortListView`) ve komut paletinde açık/sabit portları port numarası, süreç adı veya projeye göre anlık arama ve filtreleme.
+- [ ] **Otomatik yakın boş port seçimi (isteğe bağlı):** Varsayılan port doluysa (servis veya ayar bazında açıldığında) 1 artırarak ya da port yöneticisinden arayıp mümkün olan en yakın boş portu seçme; yığın bağımlılığı varsa güvenli onay davranışını koruma.
+- [ ] **Web arayüzü yönlendirici (servis ve proje):** Çalışan servis veya projede erişilebilir bir web/HTTP arayüzü varsa tek tıkla tarayıcıda açma; web arayüzü sunmayan (veritabanı, önbellek vb.) TCP portlarında yanıltıcı bağlantı göstermeme.
+- [ ] **Portlar ekranında yönlendirme:** `Ports` listesinde (yönetilen, harici ve sabit portlar) mümkünse web/HTTP arayüzü olan dinleyiciler için doğrudan tarayıcıda açma düğmesi.
+- [ ] **Panelde silme ve düzenleme:** Ana panelden proje silme (onaylı, aktif servis kontrolüyle), servis kuralı silme ve servis başlatma sırasını değiştirme.
+- [ ] **Ayarlar sekmesi / penceresi (`Settings`):** Dağınık ayarları (varsayılan editör, genel port kısayolu, tarama klasörleri, varsayılan port davranışı, uygulama güncellemeleri) tek bir yerel macOS Ayarlar penceresinde (`⌘,`) toplama.
+- [ ] **Çıktı (`Output`) alanının tamamıyla açılıp kapanması:** Servis kartındaki çıktı başlığında yalnız küçük oka değil, başlık satırının tüm etkileşimli alanına tıklayınca çıktıyı açıp kapatma.
 
 ---
 
