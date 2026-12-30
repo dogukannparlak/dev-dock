@@ -277,3 +277,11 @@
 "Searching..." = "Aranıyor...";
 "Show shared port indicator in sidebar" = "Kenar çubuğunda ortak port işaretini göster";
 "Automatically check for updates on launch" = "Açılışta güncellemeleri otomatik denetle";
+"Settings" = "Ayarlar";
+"Terminal" = "Terminal";
+"Open in Terminal" = "Terminalde Aç";
+"Run in Terminal" = "Terminalde Çalıştır";
+"Name (Z–A)" = "Ada göre (Z–A)";
+"Updated (Newest first)" = "Güncellenme (Yeni → Eski)";
+"Updated (Oldest first)" = "Güncellenme (Eski → Yeni)";
+"Port number" = "Port numarasına göre";

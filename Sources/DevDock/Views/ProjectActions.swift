@@ -79,7 +79,12 @@ struct ProjectActions: View {
                     chooseEditor(openAfter: true)
                 }
             }
+            .fixedSize()
             .help("\(L10n.text("Open With")): \(editorName)")
+            Button(L10n.text("Terminal"), systemImage: "terminal") {
+                Self.openInTerminal(directory: project.rootPath)
+            }
+            .help(L10n.text("Open in Terminal"))
             CopyButton(title: L10n.text("Copy Path"), value: project.rootPath)
         }
     }
@@ -107,6 +112,29 @@ struct ProjectActions: View {
     static func copy(_ value: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
+    }
+
+    static func openInTerminal(directory: String, command: String? = nil) {
+        let escapedDir = directory.replacingOccurrences(of: "'", with: "'\\''")
+        let fullCommand: String
+        if let command, !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            fullCommand = "cd '\(escapedDir)' && \(command)"
+        } else {
+            fullCommand = "cd '\(escapedDir)'"
+        }
+        let escapedAppleScript = fullCommand
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let script = """
+        tell application "Terminal"
+            activate
+            do script "\(escapedAppleScript)"
+        end tell
+        """
+        if let appleScript = NSAppleScript(source: script) {
+            var error: NSDictionary?
+            appleScript.executeAndReturnError(&error)
+        }
     }
 }
 

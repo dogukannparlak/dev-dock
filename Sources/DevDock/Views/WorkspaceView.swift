@@ -6,7 +6,7 @@ struct WorkspaceView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @Bindable var model: WorkspaceModel
-    @AppStorage("sidebarSort") private var sidebarSort = "name"
+    @AppStorage("sidebarSort") private var sidebarSort = "nameAsc"
     @AppStorage("showSharedPortBadge") private var showSharedPortBadge = true
     @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @State private var selection: UUID?
@@ -39,10 +39,27 @@ struct WorkspaceView: View {
             let rhsPin = model.favorites.contains(rhs.id.uuidString)
             if lhsPin != rhsPin { return lhsPin }
             switch sidebarSort {
+            case "nameDesc":
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedDescending
+            case "updatedDesc":
+                let lDate = model.projectModifiedDates[lhs.id] ?? .distantPast
+                let rDate = model.projectModifiedDates[rhs.id] ?? .distantPast
+                if lDate != rDate { return lDate > rDate }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            case "updatedAsc":
+                let lDate = model.projectModifiedDates[lhs.id] ?? .distantPast
+                let rDate = model.projectModifiedDates[rhs.id] ?? .distantPast
+                if lDate != rDate { return lDate < rDate }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
             case "running":
                 let lRun = model.hasActiveServices(projectID: lhs.id)
                 let rRun = model.hasActiveServices(projectID: rhs.id)
                 if lRun != rRun { return lRun }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            case "port":
+                let lPort = lhs.services.compactMap(\.effectivePort).min() ?? Int.max
+                let rPort = rhs.services.compactMap(\.effectivePort).min() ?? Int.max
+                if lPort != rPort { return lPort < rPort }
                 return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
             case "custom":
                 return false
@@ -88,11 +105,15 @@ struct WorkspaceView: View {
                     .keyboardShortcut("k")
                     .help("\(L10n.text("Actions")) (⌘K)")
                 Menu {
-                    Picker(L10n.text("Sort"), selection: $sidebarSort) {
-                        Text(L10n.text("Name (A–Z)")).tag("name")
-                        Text(L10n.text("Running first")).tag("running")
-                        Text(L10n.text("Saved order")).tag("custom")
-                    }
+                    sortOption("nameAsc", title: "Name (A–Z)")
+                    sortOption("nameDesc", title: "Name (Z–A)")
+                    Divider()
+                    sortOption("updatedDesc", title: "Updated (Newest first)")
+                    sortOption("updatedAsc", title: "Updated (Oldest first)")
+                    Divider()
+                    sortOption("running", title: "Running first")
+                    sortOption("port", title: "Port number")
+                    sortOption("custom", title: "Saved order")
                 } label: {
                     Label(L10n.text("Sort"), systemImage: "arrow.up.arrow.down")
                 }
@@ -105,13 +126,14 @@ struct WorkspaceView: View {
                     Button(L10n.text("Import JSON"), systemImage: "square.and.arrow.down", action: importManifest)
                 }
                 .help(L10n.text("Add"))
-                if hasAvailableUpdate {
-                    Button(L10n.text("Update available"), systemImage: "arrow.down.circle.fill") {
-                        openSettings()
-                    }
-                    .foregroundStyle(.blue)
-                    .help(L10n.text("Update available"))
+                Button(
+                    L10n.text(hasAvailableUpdate ? "Update available" : "Settings"),
+                    systemImage: hasAvailableUpdate ? "arrow.down.circle.fill" : "gearshape"
+                ) {
+                    openSettings()
                 }
+                .foregroundStyle(hasAvailableUpdate ? .blue : .primary)
+                .help(L10n.text(hasAvailableUpdate ? "Update available" : "Settings") + " (⌘,)")
             }
         } detail: {
             if let project = model.projects.first(where: { $0.id == selection }) {
@@ -130,6 +152,7 @@ struct WorkspaceView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             manifestRefreshTick += 1
+            model.refreshProjectMetadata()
         }
         .onChange(of: model.selectedProject) { _, project in
             if let project { selection = project }
@@ -305,42 +328,58 @@ struct WorkspaceView: View {
         }
         .navigationTitle(project.name)
         .toolbar {
-            if model.stackProjectID == project.id {
-                Button(L10n.text("Cancel Startup")) { model.cancelStack() }
-                    .help(L10n.text("Cancel Startup"))
+            ToolbarItemGroup(placement: .primaryAction) {
+                HStack(spacing: 10) {
+                    if model.stackProjectID == project.id {
+                        Button(L10n.text("Cancel Startup")) { model.cancelStack() }
+                            .help(L10n.text("Cancel Startup"))
+                    } else {
+                        Button(L10n.text("Start All"), systemImage: "play.circle") { model.startStack(project: project) }
+                            .labelStyle(.titleAndIcon)
+                            .help(L10n.text("Start All"))
+                            .disabled(project.services.isEmpty || model.stackProjectID != nil || model.conflict != nil
+                                      || !model.canStart(projectID: project.id))
+                    }
+                    Button(L10n.text("Stop All"), systemImage: "stop.circle") { stopProject = project }
+                        .labelStyle(.titleAndIcon)
+                        .help(L10n.text("Stop All"))
+                        .disabled(!project.services.contains { model.snapshot(project: project, rule: $0).state.isActive }
+                                  && model.stackProjectID != project.id)
+                    Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
+                        .labelStyle(.titleAndIcon)
+                        .help(L10n.text("Add Service"))
+                    Menu(L10n.text("Project Manifest"), systemImage: "doc.text") {
+                        Button(L10n.text("Edit devdock.json"), systemImage: "pencil.and.outline") {
+                            openProjectManifest(project)
+                        }
+                        Button(L10n.text("Reload devdock.json"), systemImage: "arrow.clockwise") {
+                            reloadProjectManifest(project)
+                        }
+                        Divider()
+                        Button(L10n.text("Export JSON")) { exportManifest(project) }
+                        Button(L10n.text("Show Managed Manifest in Finder")) { showManagedManifest(project) }
+                        Button(L10n.text("Review Managed Manifest Changes")) { reviewManagedManifest(project) }
+                        Divider()
+                        Button(L10n.text("Rename Project"), systemImage: "pencil") { beginRename(project) }
+                        Button(L10n.text("Remove Project"), systemImage: "trash", role: .destructive) {
+                            removeTarget = project
+                        }
+                    }
+                    .help(L10n.text("Project Manifest"))
+                }
+            }
+        }
+    }
+
+    private func sortOption(_ id: String, title: String) -> some View {
+        Button {
+            sidebarSort = id
+        } label: {
+            if sidebarSort == id {
+                Label(L10n.text(title), systemImage: "checkmark")
             } else {
-                Button(L10n.text("Start All"), systemImage: "play.circle") { model.startStack(project: project) }
-                    .labelStyle(.titleAndIcon)
-                    .help(L10n.text("Start All"))
-                    .disabled(project.services.isEmpty || model.stackProjectID != nil || model.conflict != nil
-                              || !model.canStart(projectID: project.id))
+                Text(L10n.text(title))
             }
-            Button(L10n.text("Stop All"), systemImage: "stop.circle") { stopProject = project }
-                .labelStyle(.titleAndIcon)
-                .help(L10n.text("Stop All"))
-                .disabled(!project.services.contains { model.snapshot(project: project, rule: $0).state.isActive }
-                          && model.stackProjectID != project.id)
-            Button(L10n.text("Add Service"), systemImage: "plus", action: addService)
-                .labelStyle(.titleAndIcon)
-                .help(L10n.text("Add Service"))
-            Menu(L10n.text("Project Manifest"), systemImage: "doc.text") {
-                Button(L10n.text("Edit devdock.json"), systemImage: "pencil.and.outline") {
-                    openProjectManifest(project)
-                }
-                Button(L10n.text("Reload devdock.json"), systemImage: "arrow.clockwise") {
-                    reloadProjectManifest(project)
-                }
-                Divider()
-                Button(L10n.text("Export JSON")) { exportManifest(project) }
-                Button(L10n.text("Show Managed Manifest in Finder")) { showManagedManifest(project) }
-                Button(L10n.text("Review Managed Manifest Changes")) { reviewManagedManifest(project) }
-                Divider()
-                Button(L10n.text("Rename Project"), systemImage: "pencil") { beginRename(project) }
-                Button(L10n.text("Remove Project"), systemImage: "trash", role: .destructive) {
-                    removeTarget = project
-                }
-            }
-            .help(L10n.text("Project Manifest"))
         }
     }
 
@@ -496,6 +535,12 @@ private struct ProjectSidebarRow: View {
             Label(project.name, systemImage: "folder")
                 .lineLimit(1)
             Spacer(minLength: 4)
+            if model.manifestDriftIDs.contains(project.id) {
+                Image(systemName: "doc.badge.gearshape")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .help(L10n.text("devdock.json in this repository differs from saved rules."))
+            }
             if !sharedSummary.isEmpty {
                 let tooltip = sharedSummary.map { ":\($0.port) (\($0.others.joined(separator: ", ")))" }
                     .joined(separator: " · ")

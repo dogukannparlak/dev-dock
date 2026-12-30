@@ -153,6 +153,14 @@ struct ServiceCard: View {
                         .disabled(serviceIndex >= serviceCount - 1 || model.stackProjectID == project.id)
                         .help(L10n.text("Move Down"))
                     }
+                    Button(L10n.text("Run in Terminal"), systemImage: "terminal") {
+                        let base = URL(fileURLWithPath: project.rootPath, isDirectory: true)
+                        let dir = rule.relativeWorkingDirectory
+                            .map { base.appendingPathComponent($0, isDirectory: true).path } ?? project.rootPath
+                        ProjectActions.openInTerminal(directory: dir, command: rule.resolvedCommand())
+                    }
+                    .labelStyle(.iconOnly)
+                    .help(L10n.text("Run in Terminal"))
                     Button(L10n.text("Edit"), action: edit).disabled(snapshot.state.isActive)
                     Button(L10n.text("Delete Service"), systemImage: "trash", role: .destructive) {
                         confirmDelete = true

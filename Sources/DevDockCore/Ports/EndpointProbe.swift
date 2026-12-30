@@ -28,6 +28,26 @@ public enum LoopbackEndpointProbe {
         return .tcp
     }
 
+    /// Portta tarayıcıda açılabilir gerçek bir web/HTML arayüzü (200-399 + HTML veya yönlendirme) olup olmadığını yoklar.
+    public static func probeWebUI(port: Int) async -> URL? {
+        guard (1...65535).contains(port) else { return nil }
+        for scheme in ["http", "https"] {
+            if let info = await probeHTTPResponse(scheme: scheme, port: port, path: "/") {
+                let isRedirect = (300..<400).contains(info.statusCode)
+                let isHTML = (200..<300).contains(info.statusCode)
+                    && (info.contentType.contains("text/html") || info.contentType.contains("xhtml"))
+                if isHTML || isRedirect {
+                    let suffix = (port == 80 && scheme == "http") || (port == 443 && scheme == "https")
+                        ? "" : ":\(port)"
+                    return URL(string: "\(scheme)://localhost\(suffix)")
+                }
+                // 401/403/JSON vb. yanıt verdi ama tarayıcı HTML sayfası değil.
+                return nil
+            }
+        }
+        return nil
+    }
+
     public static func checkHealth(port: Int, path: String, preferHTTPS: Bool) async -> ServiceHealth {
         guard (1...65535).contains(port) else { return .unknown }
         let order = preferHTTPS ? ["https", "http"] : ["http", "https"]
@@ -40,10 +60,16 @@ public enum LoopbackEndpointProbe {
     }
 
     static func probeHTTPStatus(scheme: String, port: Int, path: String) async -> Int? {
+        await probeHTTPResponse(scheme: scheme, port: port, path: path)?.statusCode
+    }
+
+    private static func probeHTTPResponse(
+        scheme: String, port: Int, path: String
+    ) async -> (statusCode: Int, contentType: String)? {
         guard let url = URL(string: "\(scheme)://127.0.0.1:\(port)" + path) else { return nil }
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 1.2
-        configuration.timeoutIntervalForResource = 1.8
+        configuration.timeoutIntervalForRequest = 0.8
+        configuration.timeoutIntervalForResource = 1.2
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
         configuration.urlCache = nil
@@ -56,7 +82,8 @@ public enum LoopbackEndpointProbe {
               let http = response as? HTTPURLResponse else {
             return nil
         }
-        return http.statusCode
+        let contentType = (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
+        return (http.statusCode, contentType)
     }
 }
 

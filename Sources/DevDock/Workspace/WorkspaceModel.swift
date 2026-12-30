@@ -35,6 +35,8 @@ final class WorkspaceModel {
     let ports = PortWatch()
     let discovery = DiscoverySession()
     let updater = UpdateController()
+    private(set) var manifestDriftIDs: Set<UUID> = []
+    private(set) var projectModifiedDates: [UUID: Date] = [:]
     private let store = WorkspaceStore()
     private var loaded = false
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
@@ -45,6 +47,7 @@ final class WorkspaceModel {
         do {
             projects = try store.load()
             loaded = true
+            refreshProjectMetadata()
         } catch {
             message = L10n.text("Saved projects could not be read. The file was left intact.")
         }
@@ -131,6 +134,7 @@ final class WorkspaceModel {
         do {
             try store.save(updated)
             projects = updated
+            refreshProjectMetadata()
             pinnedConsoles.removeAll { key in
                 !updated.contains { $0.id == key.projectID && $0.services.contains { $0.id == key.serviceID } }
             }
@@ -373,6 +377,32 @@ extension WorkspaceModel {
               let plan = try? ProjectImportPlan(manifest: manifest, root: root, existing: project),
               plan.hasChanges else { return nil }
         return plan
+    }
+
+    func refreshProjectMetadata() {
+        var drifts = Set<UUID>()
+        var dates: [UUID: Date] = [:]
+        for project in projects {
+            if manifestDriftPlan(for: project) != nil {
+                drifts.insert(project.id)
+            }
+            dates[project.id] = latestModificationDate(for: project)
+        }
+        manifestDriftIDs = drifts
+        projectModifiedDates = dates
+    }
+
+    private func latestModificationDate(for project: ProjectDefinition) -> Date {
+        let root = URL(fileURLWithPath: project.rootPath, isDirectory: true)
+        let probes = [root, root.appendingPathComponent("devdock.json"), root.appendingPathComponent(".git/index")]
+        var newest = Date.distantPast
+        for url in probes {
+            if let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
+                .contentModificationDate, modified > newest {
+                newest = modified
+            }
+        }
+        return newest
     }
 
     func projectsSharingPort(_ port: Int, excluding projectID: UUID) -> [String] {

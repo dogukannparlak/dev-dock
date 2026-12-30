@@ -277,3 +277,11 @@
 "Searching..." = "Searching...";
 "Show shared port indicator in sidebar" = "Show shared port indicator in sidebar";
 "Automatically check for updates on launch" = "Automatically check for updates on launch";
+"Settings" = "Settings";
+"Terminal" = "Terminal";
+"Open in Terminal" = "Open in Terminal";
+"Run in Terminal" = "Run in Terminal";
+"Name (Z–A)" = "Name (Z–A)";
+"Updated (Newest first)" = "Updated (Newest first)";
+"Updated (Oldest first)" = "Updated (Oldest first)";
+"Port number" = "Port number";

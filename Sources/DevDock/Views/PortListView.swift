@@ -5,6 +5,7 @@ struct PortListView: View {
     let model: WorkspaceModel
     @State private var input = ""
     @State private var query = ""
+    @State private var probedWebURLs: [Int: URL?] = [:]
     @Environment(\.dismiss) private var dismiss
 
     private var port: Int? {
@@ -82,14 +83,12 @@ struct PortListView: View {
                                         Text(verbatim: "\(listener.address) · \(listener.command)")
                                             .font(.body.monospaced())
                                         Spacer()
-                                        let reading = inventory.processes[listener.pid]
-                                        if let url = managedBrowserURL(for: listener)
-                                            ?? listener.probableWebURL(reading: reading) {
+                                        if let url = resolvedWebURL(for: listener, inventory: inventory) {
                                             Link(destination: url) {
                                                 Label(L10n.text("Open in Browser"), systemImage: "globe")
                                                     .labelStyle(.iconOnly)
                                             }
-                                            .help(L10n.text("Open in Browser"))
+                                            .help("\(L10n.text("Open in Browser")): \(url.absoluteString)")
                                         }
                                         if let appURL = listener.appBundleURL() {
                                             Button(L10n.text("Open App"), systemImage: "macwindow") {
@@ -111,6 +110,37 @@ struct PortListView: View {
         }
         .padding(18)
         .frame(minWidth: 640, idealWidth: 760, minHeight: 440, idealHeight: 560)
+        .task(id: model.ports.inventory?.listeners.map(\.port)) {
+            await probeOpenPorts()
+        }
+    }
+
+    private func resolvedWebURL(for listener: PortListener, inventory: ListenerInventory) -> URL? {
+        if let managed = managedBrowserURL(for: listener) { return managed }
+        if WebInterfaceHeuristic.isNonWebService(port: listener.port, command: listener.command) { return nil }
+        if let entry = probedWebURLs[listener.port] { return entry }
+        return nil
+    }
+
+    private func probeOpenPorts() async {
+        guard let listeners = model.ports.inventory?.listeners else { return }
+        let candidates = Set(listeners.filter {
+            !WebInterfaceHeuristic.isNonWebService(port: $0.port, command: $0.command)
+        }.map(\.port))
+        let unprobed = candidates.filter { probedWebURLs[$0] == nil }
+        guard !unprobed.isEmpty else { return }
+        await withTaskGroup(of: (Int, URL?).self) { group in
+            for port in unprobed {
+                group.addTask {
+                    (port, await LoopbackEndpointProbe.probeWebUI(port: port))
+                }
+            }
+            for await (port, url) in group {
+                if !Task.isCancelled {
+                    probedWebURLs[port] = url
+                }
+            }
+        }
     }
 }
 
